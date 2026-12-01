@@ -50,6 +50,9 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+# Architecture guard (standard section 9): banned imports, complexity, bare
+# except, print, commented-out code, unused imports.
+extend-select = ["TID251", "C901", "E722", "T20", "ERA001", "F401"]
 ignore = [
     # `Depends(...)` / `Query(...)` in defaults is the documented FastAPI
     # idiom, not the mutable-default bug this rule targets.
@@ -59,11 +62,45 @@ ignore = [
     "UP042",
 ]
 
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sqlalchemy".msg = "Business code must not import the database (standard section 9). Use a port; the implementation lives in infra/."
+"redis".msg = "Business code must not import Redis (standard section 9). Use a port; the implementation lives in infra/."
+"httpx".msg = "Business code must not import an HTTP client (standard section 9). Use a port; the implementation lives in infra/."
+"requests".msg = "Business code must not import an HTTP client (standard section 9). Use a port; the implementation lives in infra/."
+"fastapi".msg = "Only presentation/, core/ and main.py may import the web framework (standard section 9)."
+
 [tool.ruff.lint.per-file-ignores]
+# Where banned imports belong (standard section 9, rule 9).
+"identity_app/modules/*/infra/**" = ["TID251"]
+"identity_app/modules/*/presentation/**" = ["TID251"]
+"identity_app/core/**" = ["TID251"]
+"identity_app/main.py" = ["TID251"]
+# Not business code: tests, migrations and one-off scripts may use the libraries.
+"tests/**" = ["TID251"]
+"alembic/**" = ["TID251"]
+"scripts/**" = ["TID251"]
+
 # Alembic revisions are generated from `script.py.mako`; leave their import and
 # annotation style alone rather than diverging from what `alembic revision`
 # will write next time.
 "alembic/versions/*" = ["E501", "I001", "UP007", "UP035"]
+
+# baseline (standard section 9) - remove the line when fixed
+"identity_app/core/lifespan.py" = ["ERA001"]
+"identity_app/shared_kernel/events/bus.py" = ["TID251"]
+"identity_app/shared_kernel/contracts/identity_provider.py" = ["TID251"]
+"scripts/generate_keys.py" = ["T201"]
+"scripts/migrate_from_diddigo.py" = ["T201"]
+"scripts/provision_diddimap_clients.py" = ["T201"]
+"scripts/create_admin.py" = ["T201"]
+"scripts/create_service_client.py" = ["T201"]
+"scripts/create_review_account.py" = ["T201"]
+"scripts/worker_healthcheck.py" = ["T201"]
+"scripts/issue_service_token.py" = ["T201"]
+"scripts/provision_diddiadmin_diddisupport_client.py" = ["I001", "T201"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -71,3 +108,4 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+markers = ["unit: static or in-memory tests, no Postgres or Redis"]
