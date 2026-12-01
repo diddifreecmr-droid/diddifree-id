@@ -350,6 +350,26 @@ class SqlAlchemyCapabilityWriteRepository:
     async def commit(self) -> None:
         await self._session.commit()
 
+    async def set_first_enabled_at(
+        self, user_id: UUID, service: str, capability_type: str, first_enabled_at: datetime
+    ) -> Capability:
+        """Overwrite the first-validation date. Only the audited correction command calls this."""
+        result = await self._session.execute(
+            select(orm.UserCapabilityModel)
+            .where(
+                orm.UserCapabilityModel.user_id == user_id,
+                orm.UserCapabilityModel.service == service,
+                orm.UserCapabilityModel.capability_type == capability_type,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True),
+        )
+        row = result.scalar_one()
+        row.first_enabled_at = first_enabled_at
+        row.updated_at = datetime.now(UTC)
+        await self._session.flush()
+        return _capability_to_domain(row)
+
     async def record_access_change(
         self,
         *,

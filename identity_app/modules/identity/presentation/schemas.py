@@ -195,6 +195,18 @@ class CapabilityServiceAccessRequest(BaseModel):
     )
 
 
+class CapabilityFirstEnabledAtCorrectionRequest(BaseModel):
+    first_enabled_at: datetime = Field(
+        description="Date réelle de première validation (passée, avec fuseau horaire).",
+    )
+    reason: str = Field(min_length=1, max_length=300)
+    event_id: str = Field(
+        min_length=1,
+        max_length=160,
+        description="Identifiant stable de la correction, réutilisé pour chaque retry.",
+    )
+
+
 class ServiceClientUpdateRequest(BaseModel):
     """Mutable machine-client policy; secrets are never accepted or returned."""
 

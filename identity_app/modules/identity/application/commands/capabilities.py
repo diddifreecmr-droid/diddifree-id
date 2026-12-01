@@ -168,7 +168,6 @@ class UpdateCapabilityAccess:
         if await self.users.get_by_id(user_id) is None:
             observe_capability_event(operation="access", result="user_not_found", service=service)
             raise ApiError(404, "USER_NOT_FOUND", "Aucun utilisateur trouvé avec cet identifiant.")
-        current = await self.capabilities.get(user_id, service, capability_type)
         capability = await self.capabilities.upsert(
             user_id=user_id,
             service=service,
@@ -191,6 +190,72 @@ class UpdateCapabilityAccess:
             ),
         )
         observe_capability_event(operation="access", result="updated", service=service)
+        return capability.as_payload()
+
+
+@dataclass
+class CorrectCapabilityFirstEnabledAt:
+    """Audited admin correction of `first_enabled_at`, the one field services cannot change.
+
+    The service route never moves an existing date (contract of ticket 083). A wrong
+    date, for example a test account enabled by hand, is fixed here instead: it needs
+    a reason, is idempotent on `event_id`, and leaves a row in the access history that
+    keeps the old and the new value and who made the change.
+    """
+
+    capabilities: CapabilityWriteRepository
+    users: UserReadRepository
+
+    async def __call__(
+        self,
+        *,
+        user_id: UUID,
+        service: str,
+        capability_type: str,
+        first_enabled_at: datetime,
+        reason: str,
+        event_id: str,
+        corrected_by: str,
+    ) -> dict:
+        _validate_names(service, capability_type)
+        if await self.users.get_by_id(user_id) is None:
+            observe_capability_event(operation="first_enabled_correction", result="user_not_found", service=service)
+            raise ApiError(404, "USER_NOT_FOUND", "Aucun utilisateur trouvé avec cet identifiant.")
+        current = await self.capabilities.get(user_id, service, capability_type)
+        if current is None:
+            raise ApiError(404, "CAPABILITY_NOT_FOUND", "Aucune capacité pour cet utilisateur.")
+        if await self.capabilities.has_access_event(user_id, service, capability_type, event_id):
+            observe_capability_event(operation="first_enabled_correction", result="duplicate", service=service)
+            return current.as_payload()
+        if current.first_enabled_at is None:
+            raise ApiError(
+                409,
+                "CAPABILITY_NEVER_ENABLED",
+                "Cette capacité n'a jamais été activée : utilisez la route d'accès du service.",
+            )
+        corrected = first_enabled_at.astimezone(UTC)
+        if corrected > datetime.now(UTC):
+            raise ApiError(422, "INVALID_ENABLED_AT", "La date de validation ne peut pas être future.")
+        previous = current.first_enabled_at.astimezone(UTC)
+        if corrected == previous:
+            observe_capability_event(operation="first_enabled_correction", result="unchanged", service=service)
+            return current.as_payload()
+
+        capability = await self.capabilities.set_first_enabled_at(user_id, service, capability_type, corrected)
+        await self.capabilities.record_access_change(
+            user_id=user_id,
+            service=service,
+            capability_type=capability_type,
+            from_status=current.access_status,
+            to_status=current.access_status,
+            reason=(
+                f"first_enabled_at corrected {previous.isoformat()} -> {corrected.isoformat()} "
+                f"by {corrected_by}: {reason}"
+            ),
+            event_id=event_id,
+        )
+        await self.capabilities.commit()
+        observe_capability_event(operation="first_enabled_correction", result="corrected", service=service)
         return capability.as_payload()
 
 

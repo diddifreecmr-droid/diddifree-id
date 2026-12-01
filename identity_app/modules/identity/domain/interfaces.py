@@ -135,6 +135,11 @@ class CapabilityWriteRepository(Protocol):
     ) -> None:
         ...
 
+    async def set_first_enabled_at(
+        self, user_id: UUID, service: str, capability_type: str, first_enabled_at: datetime
+    ) -> Capability:
+        ...
+
     async def commit(self) -> None:
         ...
 
