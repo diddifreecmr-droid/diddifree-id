@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 
+from identity_app.core.http_client import correlated_async_client
 from identity_app.core.settings import settings
 from identity_app.modules.identity.domain.interfaces import WhatsAppNumberNotFound
 from identity_app.modules.identity.domain.otp_delivery import (
@@ -71,7 +72,7 @@ class EvolutionWhatsAppOtpSender:
         headers = {"apikey": settings.evolution_api_key}
 
         try:
-            async with httpx.AsyncClient(timeout=settings.evolution_api_timeout_seconds) as client:
+            async with correlated_async_client(timeout=settings.evolution_api_timeout_seconds) as client:
                 response = await client.post(url, json=payload, headers=headers)
                 if response.status_code == 400 and "textMessage" in response.text:
                     # Newer Evolution releases wrap the text in textMessage.
