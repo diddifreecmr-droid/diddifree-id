@@ -303,3 +303,33 @@ class IdentitySummaryRepository(Protocol):
         activity_month_start: date,
         activity_month_end: date,
     ) -> dict[str, int]: ...
+
+
+class TokenIssuer(Protocol):
+    """Issues and describes tokens. Implemented by `infra.token_service.TokenService`."""
+
+    def issue_access_token(
+        self,
+        *,
+        user_id: UUID,
+        role: str,
+        status: str,
+        is_review_account: bool = False,
+        lifetime_minutes: int | None = None,
+    ) -> str: ...
+
+    def issue_service_token(
+        self,
+        *,
+        service_name: str,
+        client_id: str,
+        audience: str,
+        scopes: tuple[str, ...],
+        lifetime_seconds: int,
+    ) -> str: ...
+
+    def new_refresh_token(self) -> tuple[str, str]: ...
+
+    def refresh_expiry(self, now: datetime | None = None) -> datetime: ...
+
+    def jwks(self) -> dict: ...

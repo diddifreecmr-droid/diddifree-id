@@ -1,7 +1,2 @@
 # Architecture baseline (standard section 9). One line per violation: <rule> <file>.
 # Only remove lines.
-application-imports-infra identity_app/modules/identity/application/commands/issue_service_token.py
-application-imports-infra identity_app/modules/identity/application/commands/logout.py
-application-imports-infra identity_app/modules/identity/application/commands/refresh_token.py
-application-imports-infra identity_app/modules/identity/application/commands/verify_otp.py
-application-imports-infra identity_app/modules/identity/application/queries/get_jwks.py

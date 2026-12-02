@@ -9,14 +9,13 @@ from hashlib import sha256
 
 from identity_app.core.errors import ApiError
 from identity_app.core.metrics import observe_service_token_issuance
-from identity_app.modules.identity.domain.interfaces import ServiceClientRepository
-from identity_app.modules.identity.infra.token_service import TokenService
+from identity_app.modules.identity.domain.interfaces import ServiceClientRepository, TokenIssuer
 
 
 @dataclass
 class IssueServiceToken:
     clients: ServiceClientRepository
-    tokens: TokenService
+    tokens: TokenIssuer
     lifetime_seconds: int
 
     async def __call__(

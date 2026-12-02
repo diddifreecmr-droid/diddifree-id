@@ -14,7 +14,6 @@ suspension take effect immediately instead of at the next expiry.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from hashlib import sha256
 from secrets import token_urlsafe
 from uuid import UUID, uuid4
 
@@ -22,6 +21,7 @@ import jwt
 
 from identity_app.core.errors import ApiError
 from identity_app.core.keys import KeyRing, get_key_ring
+from identity_app.core.security import hash_refresh_token
 from identity_app.core.settings import settings
 
 ALGORITHM = "RS256"
@@ -29,17 +29,6 @@ ALGORITHM = "RS256"
 #: Role claim carried by service-to-service tokens. Not a `UserRole` — no row
 #: in `identity.users` corresponds to it.
 SERVICE_ROLE = "service"
-
-
-def hash_refresh_token(raw_token: str) -> str:
-    """Plain SHA-256, no salt and no pepper — deliberately.
-
-    Unlike an OTP or a password, a refresh token already carries 256 bits of
-    entropy, so there is no dictionary to run against the digest. What matters
-    here is that the lookup is by exact hash, which a random salt would make
-    impossible without scanning the table.
-    """
-    return sha256(raw_token.encode()).hexdigest()
 
 
 class TokenService:

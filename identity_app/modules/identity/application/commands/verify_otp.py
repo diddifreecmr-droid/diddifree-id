@@ -35,10 +35,10 @@ from identity_app.modules.identity.domain.interfaces import (
     ProfileCache,
     RefreshTokenRepository,
     ReviewOtpRateLimiter,
+    TokenIssuer,
     UserActivityRepository,
     UserWriteRepository,
 )
-from identity_app.modules.identity.infra.token_service import TokenService
 
 
 @dataclass
@@ -46,7 +46,7 @@ class VerifyOtp:
     otps: OtpRepository
     users: UserWriteRepository
     refresh_tokens: RefreshTokenRepository
-    tokens: TokenService
+    tokens: TokenIssuer
     events: EventPublisher
     cache: ProfileCache
     otp: OtpPolicy

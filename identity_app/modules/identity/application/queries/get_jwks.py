@@ -11,12 +11,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from identity_app.modules.identity.infra.token_service import TokenService
+from identity_app.modules.identity.domain.interfaces import TokenIssuer
 
 
 @dataclass
 class GetJwks:
-    tokens: TokenService
+    tokens: TokenIssuer
 
     async def __call__(self) -> dict:
         return self.tokens.jwks()

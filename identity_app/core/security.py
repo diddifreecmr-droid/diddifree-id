@@ -53,3 +53,14 @@ def verify_password(password: str, password_hash: str) -> bool:
         return _password_hasher.verify(password_hash, password)
     except (VerifyMismatchError, InvalidHashError):
         return False
+
+
+def hash_refresh_token(raw_token: str) -> str:
+    """Plain SHA-256, no salt and no pepper — deliberately.
+
+    Unlike an OTP or a password, a refresh token already carries 256 bits of
+    entropy, so there is no dictionary to run against the digest. What matters
+    here is that the lookup is by exact hash, which a random salt would make
+    impossible without scanning the table.
+    """
+    return sha256(raw_token.encode()).hexdigest()
