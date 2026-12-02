@@ -9,7 +9,6 @@ from hashlib import sha256
 
 from identity_app.core.errors import ApiError
 from identity_app.core.metrics import observe_service_token_issuance
-from identity_app.core.settings import settings
 from identity_app.modules.identity.domain.interfaces import ServiceClientRepository
 from identity_app.modules.identity.infra.token_service import TokenService
 
@@ -18,6 +17,7 @@ from identity_app.modules.identity.infra.token_service import TokenService
 class IssueServiceToken:
     clients: ServiceClientRepository
     tokens: TokenService
+    lifetime_seconds: int
 
     async def __call__(
         self,
@@ -54,7 +54,7 @@ class IssueServiceToken:
             observe_service_token_issuance(service=client.service_name, result="invalid_scope")
             raise ApiError(403, "INVALID_SCOPE", "Scope non autorisé pour ce client.")
 
-        expires_in = settings.service_token_lifetime_seconds
+        expires_in = self.lifetime_seconds
         token = self.tokens.issue_service_token(
             service_name=client.service_name,
             client_id=client.client_id,

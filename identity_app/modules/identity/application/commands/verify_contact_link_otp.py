@@ -8,8 +8,8 @@ from uuid import UUID
 
 from identity_app.core.errors import ApiError
 from identity_app.core.security import verify_otp_code
-from identity_app.core.settings import settings
 from identity_app.modules.identity.application.payloads import profile_payload
+from identity_app.modules.identity.application.policies import OtpPolicy
 from identity_app.modules.identity.application.validation import validate_phone
 from identity_app.modules.identity.domain.events import UserUpdated
 from identity_app.modules.identity.domain.interfaces import (
@@ -26,6 +26,7 @@ class VerifyContactLinkOtp:
     users: UserWriteRepository
     events: EventPublisher
     cache: ProfileCache
+    otp: OtpPolicy
 
     async def __call__(
         self,
@@ -52,7 +53,7 @@ class VerifyContactLinkOtp:
 
         if not verify_otp_code(code, challenge.code_hash):
             attempts = await self.challenges.register_attempt(challenge.id)
-            if attempts >= settings.otp_max_attempts:
+            if attempts >= self.otp.max_attempts:
                 await self.challenges.mark_consumed(challenge.id)
                 await self.challenges.commit()
                 raise ApiError(429, "CONTACT_OTP_TOO_MANY_ATTEMPTS", "Trop de tentatives. Demandez un nouveau code.")
@@ -61,7 +62,7 @@ class VerifyContactLinkOtp:
                 400,
                 "CONTACT_OTP_INVALID",
                 "Le code de liaison est invalide.",
-                {"attempts_remaining": settings.otp_max_attempts - attempts},
+                {"attempts_remaining": self.otp.max_attempts - attempts},
             )
 
         user = await self.users.find_by_id(user_id)

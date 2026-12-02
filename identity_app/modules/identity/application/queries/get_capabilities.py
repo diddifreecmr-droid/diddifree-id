@@ -8,7 +8,6 @@ from uuid import UUID
 
 from identity_app.core.errors import ApiError
 from identity_app.core.metrics import observe_capability_stale_read
-from identity_app.core.settings import settings
 from identity_app.modules.identity.domain.interfaces import CapabilityReadRepository, UserReadRepository
 
 
@@ -16,6 +15,7 @@ from identity_app.modules.identity.domain.interfaces import CapabilityReadReposi
 class GetMyCapabilities:
     capabilities: CapabilityReadRepository
     users: UserReadRepository
+    stale_after_seconds: int
 
     async def __call__(self, user_id: UUID) -> dict:
         if await self.users.get_by_id(user_id) is None:
@@ -26,7 +26,7 @@ class GetMyCapabilities:
         for capability in rows:
             item = capability.as_payload()
             age_seconds = max(0, int((now - capability.updated_at).total_seconds()))
-            item["freshness"] = "stale" if age_seconds > settings.capability_projection_stale_seconds else "fresh"
+            item["freshness"] = "stale" if age_seconds > self.stale_after_seconds else "fresh"
             if item["freshness"] == "stale":
                 observe_capability_stale_read(service=capability.service)
             payload.append(item)

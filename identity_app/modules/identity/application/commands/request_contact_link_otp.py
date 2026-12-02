@@ -9,7 +9,7 @@ from uuid import UUID
 
 from identity_app.core.errors import ApiError
 from identity_app.core.security import hash_otp_code
-from identity_app.core.settings import settings
+from identity_app.modules.identity.application.policies import OtpPolicy
 from identity_app.modules.identity.application.validation import validate_phone
 from identity_app.modules.identity.domain.contact_link import ContactLinkChallenge
 from identity_app.modules.identity.domain.interfaces import (
@@ -27,6 +27,7 @@ class RequestContactLinkOtp:
     users: UserWriteRepository
     sender: OtpSender
     rate_limiter: RedisOtpRateLimiter
+    otp: OtpPolicy
 
     async def __call__(
         self,
@@ -65,11 +66,11 @@ class RequestContactLinkOtp:
                 429,
                 "OTP_RATE_LIMITED",
                 "Trop de demandes depuis cette adresse. Réessayez plus tard.",
-                {"retry_after_seconds": settings.otp_rate_limit_seconds},
+                {"retry_after_seconds": self.otp.rate_limit_seconds},
             )
         remaining = await self.rate_limiter.seconds_until_identifier_allowed(
             identifier,
-            settings.otp_rate_limit_seconds,
+            self.otp.rate_limit_seconds,
         )
         if remaining > 0:
             raise ApiError(
@@ -88,7 +89,7 @@ class RequestContactLinkOtp:
                 contact_type=contact_type,
                 target=target,
                 code_hash=hash_otp_code(code),
-                expires_at=now + timedelta(seconds=settings.otp_code_lifetime_seconds),
+                expires_at=now + timedelta(seconds=self.otp.code_lifetime_seconds),
                 created_at=now,
             ),
         )
@@ -104,17 +105,16 @@ class RequestContactLinkOtp:
                 "Le service d'envoi OTP est momentanément indisponible. Réessayez plus tard.",
             ) from exc
 
-        await self.rate_limiter.mark_identifier_sent(identifier, settings.otp_rate_limit_seconds)
+        await self.rate_limiter.mark_identifier_sent(identifier, self.otp.rate_limit_seconds)
         return {
             "contact_type": contact_type,
             "channel": selected_channel,
-            "expires_in_seconds": settings.otp_code_lifetime_seconds,
-            "retry_after_seconds": settings.otp_rate_limit_seconds,
+            "expires_in_seconds": self.otp.code_lifetime_seconds,
+            "retry_after_seconds": self.otp.rate_limit_seconds,
         }
 
-    @staticmethod
-    def _select_channel(contact_type: str, channel: str | None) -> str:
-        selected = channel or settings.otp_provider
+    def _select_channel(self, contact_type: str, channel: str | None) -> str:
+        selected = channel or self.otp.provider
         if selected == "smtp":
             selected = "email"
         if channel is None and contact_type == "email" and selected not in {"email", "logging"}:
