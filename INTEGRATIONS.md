@@ -2,7 +2,7 @@
 
 > Outside view: how this module talks to the other DiddiFree modules.
 > Everything in "Exposes" is a **contract**. Changing it follows the contract-change rule in `coord/PROTOCOL.md`.
-> Last checked against code: 2026-12-01 (`main` 7f51454 plus ticket 083: first-enabled-at correction route). Earlier: 2026-11-25 ticket 029, profile `created_at`, consumer `diddi-rewards`. Mark anything unsure as "not verified".
+> Last checked against code: 2026-12-02 (ticket 195: events and JWKS verifier moved to `shared_kernel/infra`). Before: 2026-12-01 (`main` 7f51454 plus ticket 083: first-enabled-at correction route). Earlier: 2026-11-25 ticket 029, profile `created_at`, consumer `diddi-rewards`. Mark anything unsure as "not verified".
 
 Consumers were checked by reading sibling folders under `D:\DIDDI-DEV` (read-only greps for the JWKS URL, the token endpoint and the API paths). Repos not cloned there (DiddiRadar/Pilotage, DiddiFree Pro) are "not verified". "None found" means the grep found no caller; it is not proof that nobody calls it.
 
@@ -48,7 +48,7 @@ Contract source of truth: the code (`presentation/schemas.py` and the routers); 
 | same | `user.deletion_requested`, `user.deletion_cancelled`, `user.deleted` | same (`user.deleted` is sent by `scripts/purge_deleted_accounts.py`) | none found |
 | same | `capability.requested`, `capability.status_updated` | same | none found |
 
-- Publisher: `identity_app/shared_kernel/events/bus.py`. One stream for all events, capped at about 100 000 entries.
+- Publisher: `identity_app/shared_kernel/infra/events/publisher.py` (stream name in `shared_kernel/events/contracts.py`). One stream for all events, capped at about 100 000 entries.
 - Stream entry fields: `event` (name), `payload` (JSON string), plus trace headers and `request_id` when present.
 - Base payload keys: `event`, `user_id`, `phone`, `role`, `at` (UTC, `Z` suffix). Each event adds its own keys (for example `old_role`/`new_role`, `old_status`/`new_status`/`reason`, `changed_fields`, `scheduled_for`, `deleted_at`).
 - The stream lives on this service's own Redis (`REDIS_URL`; in the Portainer stack it is the stack's internal `redis` container). It is not on the shared `diddi-general-redis`.
@@ -63,7 +63,7 @@ Contract source of truth: the code (`presentation/schemas.py` and the routers); 
 | Opaque refresh token (prefix `opaque_`, default life 30 days, rotated on each refresh) | `diddifree-frontend`, `diddi-admin` | same token service file |
 | Service client registry: client ids, allowed audiences, allowed scopes (table `identity.service_clients`) | every S2S caller; scope names belong to the target module | `scripts/create_service_client.py`, `scripts/provision_diddimap_clients.py`, admin routes above |
 | Role strings (`user`, `driver`, `merchant`, `admin`) and status strings (`pending_verification`, `pending_kyc`, `active`, `suspended`, `deletion_pending`, `deleted`) | all token and profile readers | `identity_app/modules/identity/domain/entities.py` |
-| Reference verifier `JwksIdentityVerifier` (copy-paste code, httpx + PyJWT only) | not verified (siblings have their own verifiers) | `identity_app/shared_kernel/contracts/identity_provider.py` |
+| Reference verifier `JwksIdentityVerifier` (copy-paste code, httpx + PyJWT only) | not verified (siblings have their own verifiers) | `identity_app/shared_kernel/contracts/identity_provider.py` (port) + `shared_kernel/infra/identity_provider.py` (verifier) |
 | Observability manifest | `diddi-observe` (not verified) | `observability/diddifree-id.observability.v1.yaml` |
 
 **JWKS consumers found (file, setting):**
@@ -97,7 +97,7 @@ DiddiFreeID calls no other DiddiFree module. httpx is used only for the OTP prov
 |---|---|---|---|
 | none | — | — | — |
 
-`RedisEventConsumer` in `identity_app/shared_kernel/events/bus.py` is sample code for subscribers. Nothing in this repo reads a stream.
+`RedisEventConsumer` in `identity_app/shared_kernel/infra/events/consumer.py` is sample code for subscribers. Nothing in this repo reads a stream.
 
 ### External services (not DiddiFree)
 | Service | Used for | Config / env var |

@@ -16,7 +16,7 @@ import json
 
 import pytest
 
-from identity_app.shared_kernel.events.bus import STREAM_KEY
+from identity_app.shared_kernel.events.contracts import STREAM_KEY
 from tests.conftest import API, SERVICE_KEY, register_and_verify
 
 
@@ -92,7 +92,7 @@ async def test_events_survive_a_consumer_that_was_not_listening(
     wallet and nothing reports it."""
     from identity_app.core.redis import create_redis_pool
     from identity_app.core.settings import settings
-    from identity_app.shared_kernel.events.bus import RedisEventConsumer
+    from identity_app.shared_kernel.infra.events.consumer import RedisEventConsumer
 
     # Nobody is subscribed at this point.
     body = await register_and_verify(client, otp_code, phone_factory())
@@ -115,7 +115,7 @@ async def test_an_unacknowledged_event_is_redelivered(client, otp_code, phone_fa
     what `ack`-after-handling buys, and why handlers must be idempotent."""
     from identity_app.core.redis import create_redis_pool
     from identity_app.core.settings import settings
-    from identity_app.shared_kernel.events.bus import RedisEventConsumer
+    from identity_app.shared_kernel.infra.events.consumer import RedisEventConsumer
 
     await register_and_verify(client, otp_code, phone_factory())
 
@@ -268,7 +268,7 @@ async def test_the_stream_is_capped(client, otp_code, phone_factory):
     becoming the memory story nobody planned for."""
     from identity_app.core.redis import create_redis_pool
     from identity_app.core.settings import settings
-    from identity_app.shared_kernel.events.bus import STREAM_MAX_LEN
+    from identity_app.shared_kernel.events.contracts import STREAM_MAX_LEN
 
     await register_and_verify(client, otp_code, phone_factory())
 

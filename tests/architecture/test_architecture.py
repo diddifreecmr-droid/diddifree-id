@@ -54,6 +54,18 @@ def _layer(path: Path) -> str | None:
     return None
 
 
+def test_shared_kernel_outside_infra_is_pure():
+    """Standard section 9, rule 14: `shared_kernel/` (except `infra/`) imports no technology."""
+    offenders = []
+    for path in sorted((APP / "shared_kernel").rglob("*.py")):
+        if "infra" in path.relative_to(APP / "shared_kernel").parts:
+            continue
+        bad = {name for name in _imports(path) if name.split(".")[0] in FORBIDDEN_IN_DOMAIN}
+        if bad:
+            offenders.append(f"{_rel(path)}: {sorted(bad)}")
+    assert not offenders, offenders
+
+
 def collect_violations() -> set[str]:
     violations: set[str] = set()
     for path in sorted(APP.rglob("*.py")):

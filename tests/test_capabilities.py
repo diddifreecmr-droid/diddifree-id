@@ -9,7 +9,7 @@ from identity_app.modules.identity.application.commands.capabilities import (
     UpdateCapabilityProjection,
 )
 from identity_app.modules.identity.domain.capabilities import Capability
-from identity_app.shared_kernel.events.bus import NullEventPublisher
+from identity_app.shared_kernel.events.contracts import NullEventPublisher
 
 
 class FakeCapabilities:

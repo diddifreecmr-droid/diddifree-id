@@ -226,7 +226,7 @@ persistent, chaque module a son consumer group, et une entrée reste *pending*
 tant que le module ne l'a pas acquittée — un consommateur qui plante en cours de
 traitement la revoit au redémarrage.
 
-`RedisEventConsumer` (dans `shared_kernel/events/bus.py`) est le code que les
+`RedisEventConsumer` (dans `shared_kernel/infra/events/consumer.py`) est le code que les
 modules copient :
 
 ```python
@@ -271,7 +271,7 @@ nécessairement des comptes qu'il connaît déjà.
 
 ### Vérification locale des tokens
 
-`identity_app/shared_kernel/contracts/identity_provider.py` est le fichier à
+`identity_app/shared_kernel/infra/identity_provider.py` (avec le port dans `contracts/identity_provider.py`) est le fichier à
 copier dans Wallet, Fund, Ride, Shop. Il ne dépend que de `httpx` et `pyjwt` —
 un test le vérifie, pour qu'il reste copiable.
 

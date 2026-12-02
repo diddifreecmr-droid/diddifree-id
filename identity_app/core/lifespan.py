@@ -80,18 +80,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             raise RuntimeError(
                 "OTP_PROVIDER=telegram is disabled: the Telegram bot is commented out in core/lifespan.py",
             )
-        # if settings.otp_provider == "telegram" or settings.telegram_bot_token:
-        #     if not settings.telegram_bot_token:
-        #         raise RuntimeError("OTP_PROVIDER=telegram requires TELEGRAM_BOT_TOKEN")
-        #     telegram_client = TelegramClient(
-        #         settings.telegram_bot_token,
-        #         poll_timeout_seconds=settings.telegram_poll_timeout_seconds,
-        #     )
-        #     await telegram_client.get_me()
-        #     # Polling and a configured webhook cannot run at the same time.
-        #     await telegram_client.delete_webhook()
-        #     app.state.telegram_client = telegram_client
-        #     telegram_task = asyncio.create_task(TelegramBotWorker(telegram_client).run())
     except Exception:
         await app.state.redis.aclose()
         raise

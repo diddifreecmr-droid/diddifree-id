@@ -273,7 +273,7 @@ async def test_correlation_id_alias_is_accepted_but_request_id_wins(client):
 
 async def test_domain_events_carry_w3c_trace_metadata_without_changing_payload(monkeypatch):
     from identity_app.modules.identity.domain.events import UserRegistered
-    from identity_app.shared_kernel.events import bus
+    from identity_app.shared_kernel.infra.events import publisher as bus
 
     class FakeRedis:
         def __init__(self):

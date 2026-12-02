@@ -11,11 +11,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from identity_app.shared_kernel.contracts.identity_provider import (
-    JwksIdentityVerifier,
-    TokenInvalid,
-    UserNotActive,
-)
+from identity_app.shared_kernel.contracts.identity_provider import TokenInvalid, UserNotActive
+from identity_app.shared_kernel.infra.identity_provider import JwksIdentityVerifier
 from tests.conftest import API
 
 
