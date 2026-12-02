@@ -15,6 +15,7 @@ No command ever calls a query, and no query ever calls a command.
 """
 
 from identity_app.modules.identity.application.commands.capabilities import (
+    CorrectCapabilityFirstEnabledAt,
     RequestCapability,
     UpdateCapabilityAccess,
     UpdateCapabilityAccessByService,
@@ -38,6 +39,7 @@ from identity_app.modules.identity.application.commands.verify_otp import Verify
 __all__ = [
     "ChangeRole",
     "ChangeReviewAccount",
+    "CorrectCapabilityFirstEnabledAt",
     "RequestCapability",
     "UpdateCapabilityAccess",
     "UpdateCapabilityAccessByService",

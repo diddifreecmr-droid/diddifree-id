@@ -26,6 +26,7 @@ from identity_app.modules.identity.application.commands import (
     ChangeReviewAccount,
     ChangeRole,
     ChangeStatus,
+    CorrectCapabilityFirstEnabledAt,
     DecideKyc,
     IssueServiceToken,
     Logout,
@@ -374,6 +375,13 @@ def update_capability_access_by_service_command(
     users: SqlAlchemyUserReadRepository = Depends(user_read_repo),
 ) -> UpdateCapabilityAccessByService:
     return UpdateCapabilityAccessByService(capabilities=capabilities, events=events, users=users)
+
+
+def correct_capability_first_enabled_at_command(
+    capabilities: SqlAlchemyCapabilityWriteRepository = Depends(capability_write_repo),
+    users: SqlAlchemyUserReadRepository = Depends(user_read_repo),
+) -> CorrectCapabilityFirstEnabledAt:
+    return CorrectCapabilityFirstEnabledAt(capabilities=capabilities, users=users)
 
 
 def get_jwks_query(tokens: TokenService = Depends(get_token_service)) -> GetJwks:

@@ -28,8 +28,8 @@ from identity_app.modules.identity.application.commands import (
 from identity_app.modules.identity.application.queries import GetMyCapabilities
 from identity_app.modules.identity.presentation.schemas import (
     CapabilityProjectionRequest,
-    CapabilityServiceAccessRequest,
     CapabilityResponse,
+    CapabilityServiceAccessRequest,
     ProMeResponse,
 )
 

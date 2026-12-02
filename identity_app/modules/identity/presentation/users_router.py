@@ -38,9 +38,9 @@ from identity_app.modules.identity.application.commands import (
 )
 from identity_app.modules.identity.application.queries import (
     GetCurrentUserProfile,
+    GetMyCapabilities,
     GetUserById,
     ListUsers,
-    GetMyCapabilities,
 )
 from identity_app.modules.identity.infra.read_repository import MAX_PAGE_SIZE
 from identity_app.modules.identity.presentation.schemas import (
@@ -49,10 +49,10 @@ from identity_app.modules.identity.presentation.schemas import (
     ContactLinkOtpResponse,
     ContactLinkRequest,
     ContactLinkVerifyRequest,
+    ProMeResponse,
     UpdateProfileRequest,
     UserListResponse,
     UserProfile,
-    ProMeResponse,
 )
 
 router = APIRouter(prefix="/users", tags=["users"])
