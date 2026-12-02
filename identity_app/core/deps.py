@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from identity_app.core.database import get_session
 from identity_app.core.redis import get_redis  # noqa: F401 — re-exported
+from identity_app.core.settings import settings
 from identity_app.modules.identity.application.commands import (
     ChangeReviewAccount,
     ChangeRole,
@@ -43,6 +44,7 @@ from identity_app.modules.identity.application.commands import (
     VerifyContactLinkOtp,
     VerifyOtp,
 )
+from identity_app.modules.identity.application.policies import OtpPolicy, ReviewOtpPolicy
 from identity_app.modules.identity.application.queries import (
     GetCurrentUserProfile,
     GetIdentitySummary,
@@ -140,7 +142,9 @@ async def capability_read_repo(session: AsyncSession = Depends(session_dep)) -> 
 async def get_identity_summary_query(
     session: AsyncSession = Depends(session_dep),
 ) -> GetIdentitySummary:
-    return GetIdentitySummary(users=SqlAlchemyUserReadRepository(session))
+    return GetIdentitySummary(
+        users=SqlAlchemyUserReadRepository(session), reporting_timezone=settings.identity_reporting_timezone,
+    )
 
 
 async def capability_write_repo(session: AsyncSession = Depends(session_dep)) -> SqlAlchemyCapabilityWriteRepository:
@@ -169,6 +173,27 @@ def otp_sender(request: Request) -> OtpSender:
     return OtpSenderRouter(getattr(request.app.state, "telegram_client", None))
 
 
+# --- policies (settings -> plain values for use cases) ----------------------
+# Built on each call, not at import, so a changed setting is honoured.
+
+def otp_policy() -> OtpPolicy:
+    return OtpPolicy(
+        rate_limit_seconds=settings.otp_rate_limit_seconds,
+        code_lifetime_seconds=settings.otp_code_lifetime_seconds,
+        max_attempts=settings.otp_max_attempts,
+        provider=settings.otp_provider,
+    )
+
+
+def review_otp_policy() -> ReviewOtpPolicy:
+    return ReviewOtpPolicy(
+        enabled=settings.review_static_otp_enabled,
+        codes=settings.review_static_otp_codes,
+        max_attempts=settings.review_static_otp_max_attempts,
+        lock_seconds=settings.review_static_otp_lock_seconds,
+    )
+
+
 # --- commands ---------------------------------------------------------------
 
 def register_user_command(
@@ -183,7 +208,9 @@ def request_otp_command(
     sender: OtpSender = Depends(otp_sender),
     limiter: RedisOtpRateLimiter = Depends(otp_rate_limiter),
 ) -> RequestOtp:
-    return RequestOtp(otps=otps, users=users, sender=sender, rate_limiter=limiter)
+    return RequestOtp(
+        otps=otps, users=users, sender=sender, rate_limiter=limiter, otp=otp_policy(), review=review_otp_policy(),
+    )
 
 
 def request_contact_link_otp_command(
@@ -197,6 +224,7 @@ def request_contact_link_otp_command(
         users=users,
         sender=sender,
         rate_limiter=limiter,
+        otp=otp_policy(),
     )
 
 
@@ -206,7 +234,9 @@ def verify_contact_link_otp_command(
     events: RedisEventPublisher = Depends(event_publisher),
     cache: RedisProfileCache = Depends(profile_cache),
 ) -> VerifyContactLinkOtp:
-    return VerifyContactLinkOtp(challenges=challenges, users=users, events=events, cache=cache)
+    return VerifyContactLinkOtp(
+        challenges=challenges, users=users, events=events, cache=cache, otp=otp_policy(),
+    )
 
 
 def verify_otp_command(
@@ -226,6 +256,8 @@ def verify_otp_command(
         tokens=tokens,
         events=events,
         cache=cache,
+        otp=otp_policy(),
+        review=review_otp_policy(),
         activity=activity,
         review_limiter=review_limiter,
     )
@@ -250,7 +282,7 @@ def issue_service_token_command(
     clients: SqlAlchemyServiceClientRepository = Depends(service_client_repo),
     tokens: TokenService = Depends(get_token_service),
 ) -> IssueServiceToken:
-    return IssueServiceToken(clients=clients, tokens=tokens)
+    return IssueServiceToken(clients=clients, tokens=tokens, lifetime_seconds=settings.service_token_lifetime_seconds)
 
 
 def update_profile_command(
@@ -306,7 +338,13 @@ def request_account_deletion_command(
     events: RedisEventPublisher = Depends(event_publisher),
     cache: RedisProfileCache = Depends(profile_cache),
 ) -> RequestAccountDeletion:
-    return RequestAccountDeletion(users=users, refresh_tokens=refresh_tokens, events=events, cache=cache)
+    return RequestAccountDeletion(
+        users=users,
+        refresh_tokens=refresh_tokens,
+        events=events,
+        cache=cache,
+        grace_days=settings.account_deletion_grace_days,
+    )
 
 
 # --- queries ----------------------------------------------------------------
@@ -335,7 +373,9 @@ def get_my_capabilities_query(
     capabilities: SqlAlchemyCapabilityReadRepository = Depends(capability_read_repo),
     users: SqlAlchemyUserReadRepository = Depends(user_read_repo),
 ) -> GetMyCapabilities:
-    return GetMyCapabilities(capabilities=capabilities, users=users)
+    return GetMyCapabilities(
+        capabilities=capabilities, users=users, stale_after_seconds=settings.capability_projection_stale_seconds,
+    )
 
 
 def get_support_user_context_query(

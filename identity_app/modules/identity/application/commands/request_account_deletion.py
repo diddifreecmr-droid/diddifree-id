@@ -7,7 +7,6 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from identity_app.core.errors import ApiError
-from identity_app.core.settings import settings
 from identity_app.modules.identity.domain.entities import UserStatus, UserStatusChange
 from identity_app.modules.identity.domain.events import UserDeletionRequested
 from identity_app.modules.identity.domain.interfaces import (
@@ -24,6 +23,7 @@ class RequestAccountDeletion:
     refresh_tokens: RefreshTokenRepository
     events: EventPublisher
     cache: ProfileCache
+    grace_days: int
 
     async def __call__(self, *, user_id: UUID) -> dict:
         user = await self.users.find_by_id(user_id)
@@ -44,7 +44,7 @@ class RequestAccountDeletion:
             )
 
         now = datetime.now(UTC)
-        scheduled_for = now + timedelta(days=settings.account_deletion_grace_days)
+        scheduled_for = now + timedelta(days=self.grace_days)
         previous_status = user.status
         user.status = UserStatus.DELETION_PENDING
         user.deletion_requested_at = now

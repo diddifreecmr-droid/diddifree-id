@@ -20,8 +20,8 @@ from hmac import compare_digest
 
 from identity_app.core.errors import ApiError
 from identity_app.core.security import verify_otp_code
-from identity_app.core.settings import settings
 from identity_app.modules.identity.application.payloads import profile_payload
+from identity_app.modules.identity.application.policies import OtpPolicy, ReviewOtpPolicy
 from identity_app.modules.identity.application.validation import validate_phone
 from identity_app.modules.identity.domain.entities import (
     RefreshToken,
@@ -34,11 +34,11 @@ from identity_app.modules.identity.domain.interfaces import (
     OtpRepository,
     ProfileCache,
     RefreshTokenRepository,
+    ReviewOtpRateLimiter,
+    TokenIssuer,
     UserActivityRepository,
     UserWriteRepository,
 )
-from identity_app.modules.identity.infra.rate_limiter import RedisReviewStaticOtpRateLimiter
-from identity_app.modules.identity.infra.token_service import TokenService
 
 
 @dataclass
@@ -46,11 +46,13 @@ class VerifyOtp:
     otps: OtpRepository
     users: UserWriteRepository
     refresh_tokens: RefreshTokenRepository
-    tokens: TokenService
+    tokens: TokenIssuer
     events: EventPublisher
     cache: ProfileCache
+    otp: OtpPolicy
+    review: ReviewOtpPolicy
     activity: UserActivityRepository | None = None
-    review_limiter: RedisReviewStaticOtpRateLimiter | None = None
+    review_limiter: ReviewOtpRateLimiter | None = None
 
     async def __call__(
         self,
@@ -70,7 +72,7 @@ class VerifyOtp:
         # never from a request flag. A regular account can therefore not opt
         # into static-code authentication by forging a payload field.
         user = await self.users.find_by_phone(phone) if phone else await self.users.find_by_email(email)
-        if user is not None and user.is_review_account and settings.review_static_otp_enabled:
+        if user is not None and user.is_review_account and self.review.enabled:
             return await self._verify_review_code(
                 user=user,
                 code=code,
@@ -86,7 +88,7 @@ class VerifyOtp:
 
         if not verify_otp_code(code, otp.code_hash):
             attempts = await self.otps.register_attempt(otp.id)
-            if attempts >= settings.otp_max_attempts:
+            if attempts >= self.otp.max_attempts:
                 # Burn it. Leaving a code alive after N failures would make the
                 # counter decorative — the attacker just keeps going.
                 await self.otps.mark_consumed(otp.id)
@@ -102,7 +104,7 @@ class VerifyOtp:
                 400,
                 "OTP_INVALID",
                 "Le code OTP est invalide.",
-                {"attempts_remaining": settings.otp_max_attempts - attempts},
+                {"attempts_remaining": self.otp.max_attempts - attempts},
             )
 
         await self.otps.mark_consumed(otp.id)
@@ -126,7 +128,7 @@ class VerifyOtp:
     ) -> dict:
         if self.review_limiter is None:
             raise ApiError(503, "REVIEW_OTP_RATE_LIMIT_UNAVAILABLE", "Connexion Review indisponible.")
-        expected_code = settings.review_static_otp_codes.get(str(user.id))
+        expected_code = self.review.codes.get(str(user.id))
         if expected_code is None:
             raise ApiError(
                 503,
@@ -149,8 +151,8 @@ class VerifyOtp:
             try:
                 attempts, locked_for = await self.review_limiter.register_failure(
                     str(user.id),
-                    max_attempts=settings.review_static_otp_max_attempts,
-                    lock_seconds=settings.review_static_otp_lock_seconds,
+                    max_attempts=self.review.max_attempts,
+                    lock_seconds=self.review.lock_seconds,
                 )
             except RuntimeError as exc:
                 raise ApiError(503, "REVIEW_OTP_RATE_LIMIT_UNAVAILABLE", "Connexion Review indisponible.") from exc
@@ -165,7 +167,7 @@ class VerifyOtp:
                 400,
                 "OTP_INVALID",
                 "Le code OTP est invalide.",
-                {"attempts_remaining": settings.review_static_otp_max_attempts - attempts},
+                {"attempts_remaining": self.review.max_attempts - attempts},
             )
 
         try:

@@ -6,16 +6,16 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from identity_app.core.settings import settings
-from identity_app.modules.identity.infra.read_repository import SqlAlchemyUserReadRepository
+from identity_app.modules.identity.domain.interfaces import IdentitySummaryRepository
 
 
 @dataclass
 class GetIdentitySummary:
-    users: SqlAlchemyUserReadRepository
+    users: IdentitySummaryRepository
+    reporting_timezone: str
 
     async def __call__(self, *, day: date) -> dict:
-        timezone = ZoneInfo(settings.identity_reporting_timezone)
+        timezone = ZoneInfo(self.reporting_timezone)
         local_start = datetime.combine(day, time.min, tzinfo=timezone)
         local_end = local_start + timedelta(days=1)
         month_start = day.replace(day=1)
@@ -32,7 +32,7 @@ class GetIdentitySummary:
             "contract_version": "pilotage.v1",
             "module": "diddifree-id",
             "date": day.isoformat(),
-            "timezone": settings.identity_reporting_timezone,
+            "timezone": self.reporting_timezone,
             "is_final": day < now.date(),
             "metrics": [
                 {"name": name, "value": value, "unit": "count"}

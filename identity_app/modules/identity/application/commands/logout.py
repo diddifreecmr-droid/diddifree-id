@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from identity_app.core.security import hash_refresh_token
 from identity_app.modules.identity.domain.interfaces import RefreshTokenRepository
-from identity_app.modules.identity.infra.token_service import hash_refresh_token
 
 
 @dataclass

@@ -7,16 +7,17 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from identity_app.core.errors import ApiError
+from identity_app.core.security import hash_refresh_token
 from identity_app.modules.identity.domain.entities import (
     SESSION_ALLOWED_STATUSES,
     RefreshToken,
 )
 from identity_app.modules.identity.domain.interfaces import (
     RefreshTokenRepository,
+    TokenIssuer,
     UserActivityRepository,
     UserWriteRepository,
 )
-from identity_app.modules.identity.infra.token_service import TokenService, hash_refresh_token
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,7 @@ logger = logging.getLogger(__name__)
 class RefreshAccessToken:
     refresh_tokens: RefreshTokenRepository
     users: UserWriteRepository
-    tokens: TokenService
+    tokens: TokenIssuer
     activity: UserActivityRepository | None = None
 
     async def __call__(self, *, refresh_token: str, device_info: str | None = None) -> dict:

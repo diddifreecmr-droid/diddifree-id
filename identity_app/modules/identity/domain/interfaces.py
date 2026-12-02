@@ -12,7 +12,7 @@ and neither can reach the other's methods by accident.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -271,3 +271,65 @@ class OtpSender(Protocol):
         """Deliver the plaintext code. The code is never stored in clear, so
         this is the only moment it exists outside the user's device."""
         ...
+
+
+class OtpRateLimiter(Protocol):
+    """Per-identifier cooldown and per-IP allowance for OTP requests."""
+
+    async def seconds_until_identifier_allowed(self, identifier: str, cooldown_seconds: int) -> int: ...
+
+    async def mark_identifier_sent(self, identifier: str, cooldown_seconds: int) -> None: ...
+
+    async def hit_ip(self, ip: str) -> bool: ...
+
+
+class ReviewOtpRateLimiter(Protocol):
+    """Online-guessing guard for the long-lived Review static code."""
+
+    async def lock_seconds_remaining(self, user_id: str) -> int: ...
+
+    async def register_failure(self, user_id: str, *, max_attempts: int, lock_seconds: int) -> tuple[int, int]: ...
+
+    async def reset_failures(self, user_id: str) -> None: ...
+
+
+class IdentitySummaryRepository(Protocol):
+    async def identity_summary(
+        self,
+        *,
+        day_start: datetime,
+        day_end: datetime,
+        activity_day: date,
+        activity_month_start: date,
+        activity_month_end: date,
+    ) -> dict[str, int]: ...
+
+
+class TokenIssuer(Protocol):
+    """Issues and describes tokens. Implemented by `infra.token_service.TokenService`."""
+
+    def issue_access_token(
+        self,
+        *,
+        user_id: UUID,
+        role: str,
+        status: str,
+        is_review_account: bool = False,
+        lifetime_minutes: int | None = None,
+    ) -> str: ...
+
+    def issue_service_token(
+        self,
+        *,
+        service_name: str,
+        client_id: str,
+        audience: str,
+        scopes: tuple[str, ...],
+        lifetime_seconds: int,
+    ) -> str: ...
+
+    def new_refresh_token(self) -> tuple[str, str]: ...
+
+    def refresh_expiry(self, now: datetime | None = None) -> datetime: ...
+
+    def jwks(self) -> dict: ...
