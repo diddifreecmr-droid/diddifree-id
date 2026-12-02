@@ -74,12 +74,7 @@ def test_the_domain_depends_on_nothing(path: Path):
     }
     assert not technical, f"{path.name} dépend d'une techno : {sorted(technical)}"
 
-    outward = {
-        name
-        for name in imported
-        if name.startswith("identity_app")
-        and ".domain" not in name
-    }
+    outward = {name for name in imported if name.startswith("identity_app") and ".domain" not in name}
     assert not outward, f"{path.name} dépend d'une couche extérieure : {sorted(outward)}"
 
 
@@ -90,9 +85,7 @@ def test_presentation_does_not_reach_past_the_application_layer(path: Path):
     the two would drift."""
     imported = _imports(path)
 
-    repositories = {
-        name for name in imported if "write_repository" in name or "read_repository" in name
-    }
+    repositories = {name for name in imported if "write_repository" in name or "read_repository" in name}
     # `MAX_PAGE_SIZE` is a validation bound, not data access — the admin router
     # imports it to declare its query parameter, which is legitimate.
     repositories -= {

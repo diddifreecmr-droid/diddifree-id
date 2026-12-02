@@ -57,10 +57,7 @@ class EvolutionWhatsAppOtpSender:
                 "OTP_PROVIDER=whatsapp requires EVOLUTION_API_URL, EVOLUTION_API_KEY and EVOLUTION_INSTANCE",
             )
 
-        url = (
-            f"{settings.evolution_api_url.rstrip('/')}/message/sendText/"
-            f"{settings.evolution_instance}"
-        )
+        url = f"{settings.evolution_api_url.rstrip('/')}/message/sendText/{settings.evolution_instance}"
         payload = {
             # Evolution API expects the international number without '+'.
             "number": phone.lstrip("+"),

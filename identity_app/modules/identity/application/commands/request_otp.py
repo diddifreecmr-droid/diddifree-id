@@ -52,7 +52,8 @@ class RequestOtp:
             )
 
         remaining = await self.rate_limiter.seconds_until_identifier_allowed(
-            identifier, self.otp.rate_limit_seconds,
+            identifier,
+            self.otp.rate_limit_seconds,
         )
         if remaining > 0:
             raise ApiError(

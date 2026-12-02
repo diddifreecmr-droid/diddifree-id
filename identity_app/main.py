@@ -140,10 +140,7 @@ async def validation_error_handler(_: Request, exc: RequestValidationError):
         422,
         "VALIDATION_ERROR",
         "Certains champs de la requête sont invalides.",
-        [
-            {"field": ".".join(str(part) for part in error["loc"][1:]), "reason": error["msg"]}
-            for error in exc.errors()
-        ],
+        [{"field": ".".join(str(part) for part in error["loc"][1:]), "reason": error["msg"]} for error in exc.errors()],
     )
 
 

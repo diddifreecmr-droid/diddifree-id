@@ -34,10 +34,7 @@ class GetIdentitySummary:
             "date": day.isoformat(),
             "timezone": self.reporting_timezone,
             "is_final": day < now.date(),
-            "metrics": [
-                {"name": name, "value": value, "unit": "count"}
-                for name, value in metrics.items()
-            ],
+            "metrics": [{"name": name, "value": value, "unit": "count"} for name, value in metrics.items()],
             "calculated_at": datetime.now(timezone).isoformat(),
             "sources": [{"module": "diddifree-id", "record_type": "identity-summary"}],
         }

@@ -97,6 +97,7 @@ def get_token_service(request: Request) -> TokenService:
 
 # --- write repositories (commands only) ------------------------------------
 
+
 async def user_write_repo(session: AsyncSession = Depends(session_dep)) -> SqlAlchemyUserWriteRepository:
     return SqlAlchemyUserWriteRepository(session)
 
@@ -131,6 +132,7 @@ async def service_client_repo(
 
 # --- read repositories (queries only) --------------------------------------
 
+
 async def user_read_repo(session: AsyncSession = Depends(session_dep)) -> SqlAlchemyUserReadRepository:
     return SqlAlchemyUserReadRepository(session)
 
@@ -143,7 +145,8 @@ async def get_identity_summary_query(
     session: AsyncSession = Depends(session_dep),
 ) -> GetIdentitySummary:
     return GetIdentitySummary(
-        users=SqlAlchemyUserReadRepository(session), reporting_timezone=settings.identity_reporting_timezone,
+        users=SqlAlchemyUserReadRepository(session),
+        reporting_timezone=settings.identity_reporting_timezone,
     )
 
 
@@ -152,6 +155,7 @@ async def capability_write_repo(session: AsyncSession = Depends(session_dep)) ->
 
 
 # --- infrastructure services -----------------------------------------------
+
 
 def profile_cache(redis: Redis = Depends(get_redis)) -> RedisProfileCache:
     return RedisProfileCache(redis)
@@ -176,6 +180,7 @@ def otp_sender(request: Request) -> OtpSender:
 # --- policies (settings -> plain values for use cases) ----------------------
 # Built on each call, not at import, so a changed setting is honoured.
 
+
 def otp_policy() -> OtpPolicy:
     return OtpPolicy(
         rate_limit_seconds=settings.otp_rate_limit_seconds,
@@ -196,6 +201,7 @@ def review_otp_policy() -> ReviewOtpPolicy:
 
 # --- commands ---------------------------------------------------------------
 
+
 def register_user_command(
     users: SqlAlchemyUserWriteRepository = Depends(user_write_repo),
 ) -> RegisterUser:
@@ -209,7 +215,12 @@ def request_otp_command(
     limiter: RedisOtpRateLimiter = Depends(otp_rate_limiter),
 ) -> RequestOtp:
     return RequestOtp(
-        otps=otps, users=users, sender=sender, rate_limiter=limiter, otp=otp_policy(), review=review_otp_policy(),
+        otps=otps,
+        users=users,
+        sender=sender,
+        rate_limiter=limiter,
+        otp=otp_policy(),
+        review=review_otp_policy(),
     )
 
 
@@ -235,7 +246,11 @@ def verify_contact_link_otp_command(
     cache: RedisProfileCache = Depends(profile_cache),
 ) -> VerifyContactLinkOtp:
     return VerifyContactLinkOtp(
-        challenges=challenges, users=users, events=events, cache=cache, otp=otp_policy(),
+        challenges=challenges,
+        users=users,
+        events=events,
+        cache=cache,
+        otp=otp_policy(),
     )
 
 
@@ -349,6 +364,7 @@ def request_account_deletion_command(
 
 # --- queries ----------------------------------------------------------------
 
+
 def get_user_by_id_query(
     users: SqlAlchemyUserReadRepository = Depends(user_read_repo),
     cache: RedisProfileCache = Depends(profile_cache),
@@ -374,7 +390,9 @@ def get_my_capabilities_query(
     users: SqlAlchemyUserReadRepository = Depends(user_read_repo),
 ) -> GetMyCapabilities:
     return GetMyCapabilities(
-        capabilities=capabilities, users=users, stale_after_seconds=settings.capability_projection_stale_seconds,
+        capabilities=capabilities,
+        users=users,
+        stale_after_seconds=settings.capability_projection_stale_seconds,
     )
 
 

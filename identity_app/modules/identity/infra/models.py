@@ -49,7 +49,9 @@ class UserModel(Base):
     password_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     role: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'user'"))
     status: Mapped[str] = mapped_column(
-        String(20), nullable=False, server_default=text("'pending_verification'"),
+        String(20),
+        nullable=False,
+        server_default=text("'pending_verification'"),
     )
     # Role awaiting a KYC decision. NULL means nothing is pending — which is
     # also what makes `WHERE requested_role IS NOT NULL` the review queue.
@@ -57,19 +59,27 @@ class UserModel(Base):
     # Google Play review accounts are isolated by downstream modules. This is
     # an identity-owned marker, not a business role or a frontend preference.
     is_review_account: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false"),
+        Boolean,
+        nullable=False,
+        server_default=text("false"),
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
     deletion_requested_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     deletion_scheduled_for: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     deletion_previous_status: Mapped[str | None] = mapped_column(String(30), nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -98,7 +108,9 @@ class OtpCodeModel(Base):
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     attempts: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"))
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
 
 
@@ -129,7 +141,9 @@ class ContactLinkChallengeModel(Base):
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     attempts: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"))
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
 
 
@@ -159,7 +173,9 @@ class RefreshTokenModel(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
 
 
@@ -190,10 +206,14 @@ class UserActivityDailyModel(Base):
     )
     activity_date: Mapped[date] = mapped_column(Date, nullable=False)
     first_seen_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
     last_seen_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
     source: Mapped[str] = mapped_column(String(40), nullable=False, server_default=text("'authentication'"))
 
@@ -223,7 +243,9 @@ class UserRoleHistoryModel(Base):
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     changed_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     changed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
 
 
@@ -246,7 +268,9 @@ class UserStatusHistoryModel(Base):
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     changed_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     changed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
 
 
@@ -275,7 +299,9 @@ class UserReviewAccountHistoryModel(Base):
     changed_by: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     changed_by_client_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
     changed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
 
 
@@ -299,16 +325,24 @@ class ServiceClientModel(Base):
     environment: Mapped[str] = mapped_column(String(30), nullable=False)
     secret_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     allowed_audiences: Mapped[list[str]] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list,
+        JSONB,
+        nullable=False,
+        server_default=text("'[]'::jsonb"),
+        default=list,
     )
     allowed_scopes: Mapped[list[str]] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list,
+        JSONB,
+        nullable=False,
+        server_default=text("'[]'::jsonb"),
+        default=list,
     )
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
 
 
@@ -339,29 +373,45 @@ class UserCapabilityModel(Base):
     service: Mapped[str] = mapped_column(String(80), nullable=False)
     capability_type: Mapped[str] = mapped_column(String(80), nullable=False)
     access_status: Mapped[str] = mapped_column(
-        String(20), nullable=False, server_default=text("'requested'"),
+        String(20),
+        nullable=False,
+        server_default=text("'requested'"),
     )
     operational_status: Mapped[str] = mapped_column(
-        String(80), nullable=False, server_default=text("'unknown'"),
+        String(80),
+        nullable=False,
+        server_default=text("'unknown'"),
     )
     status_source: Mapped[str] = mapped_column(
-        String(80), nullable=False, server_default=text("'diddifreeid'"),
+        String(80),
+        nullable=False,
+        server_default=text("'diddifreeid'"),
     )
     actions: Mapped[list[str]] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list,
+        JSONB,
+        nullable=False,
+        server_default=text("'[]'::jsonb"),
+        default=list,
     )
     projection_version: Mapped[int] = mapped_column(
-        nullable=False, server_default=text("1"), default=1,
+        nullable=False,
+        server_default=text("1"),
+        default=1,
     )
     last_event_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )
     first_enabled_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True,
+        DateTime(timezone=True),
+        nullable=True,
     )
     last_access_event_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
     access_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -386,10 +436,14 @@ class UserCapabilityAccessHistoryModel(Base):
     )
 
     id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()"),
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        server_default=text("uuid_generate_v4()"),
     )
     user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("identity.users.id", ondelete="CASCADE"), nullable=False,
+        PG_UUID(as_uuid=True),
+        ForeignKey("identity.users.id", ondelete="CASCADE"),
+        nullable=False,
     )
     service: Mapped[str] = mapped_column(String(80), nullable=False)
     capability_type: Mapped[str] = mapped_column(String(80), nullable=False)
@@ -398,5 +452,7 @@ class UserCapabilityAccessHistoryModel(Base):
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     event_id: Mapped[str] = mapped_column(String(160), nullable=False)
     changed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=text("now()"),
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("now()"),
     )

@@ -251,6 +251,7 @@ class ServiceClientListResponse(BaseModel):
 
 # --- responses --------------------------------------------------------------
 
+
 class UserProfile(BaseModel):
     id: str
     phone: str | None

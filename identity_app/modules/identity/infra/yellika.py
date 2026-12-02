@@ -80,9 +80,11 @@ class YellikaSmsOtpSender:
         try:
             body = response.json()
             if isinstance(body, dict):
-                provider_message_id = str(body.get("message_id") or body.get("id")) if (
-                    body.get("message_id") is not None or body.get("id") is not None
-                ) else None
+                provider_message_id = (
+                    str(body.get("message_id") or body.get("id"))
+                    if (body.get("message_id") is not None or body.get("id") is not None)
+                    else None
+                )
         except ValueError:
             logger.warning("Yellika SMS returned a non-JSON success response")
 

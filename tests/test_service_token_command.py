@@ -90,9 +90,7 @@ async def test_service_token_returns_short_lived_bearer_response() -> None:
     assert result["token_type"] == "Bearer"
     assert result["scope"] == "profile:read ride-summary:read"
     assert tokens.kwargs["audience"] == "diddifree-id"
-    assert 'diddifree_service_token_issuance_total{result="issued",service="pilotage"}' in (
-        generate_latest().decode()
-    )
+    assert 'diddifree_service_token_issuance_total{result="issued",service="pilotage"}' in (generate_latest().decode())
 
 
 @pytest.mark.asyncio

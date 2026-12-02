@@ -41,33 +41,32 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             _review_static_otp_codes = settings.review_static_otp_codes
 
         if settings.otp_provider in {"email", "smtp"} and (
-            not settings.smtp_host
-            or not settings.smtp_username
-            or not settings.smtp_password
+            not settings.smtp_host or not settings.smtp_username or not settings.smtp_password
         ):
             raise RuntimeError(
                 "OTP_PROVIDER=email requires SMTP_HOST, SMTP_USERNAME and SMTP_PASSWORD",
             )
 
         if settings.otp_provider == "whatsapp" and (
-            not settings.evolution_api_url
-            or not settings.evolution_api_key
-            or not settings.evolution_instance
+            not settings.evolution_api_url or not settings.evolution_api_key or not settings.evolution_instance
         ):
             raise RuntimeError(
                 "OTP_PROVIDER=whatsapp requires EVOLUTION_API_URL, EVOLUTION_API_KEY and EVOLUTION_INSTANCE",
             )
 
-        if settings.otp_provider == "sms" and settings.otp_sms_provider == "yellika" and (
-            not settings.yellika_sms_token or not settings.yellika_sms_sender_id
+        if (
+            settings.otp_provider == "sms"
+            and settings.otp_sms_provider == "yellika"
+            and (not settings.yellika_sms_token or not settings.yellika_sms_sender_id)
         ):
             raise RuntimeError(
-                "OTP_PROVIDER=sms with OTP_SMS_PROVIDER=yellika requires "
-                "YELLIKA_SMS_TOKEN and YELLIKA_SMS_SENDER_ID",
+                "OTP_PROVIDER=sms with OTP_SMS_PROVIDER=yellika requires YELLIKA_SMS_TOKEN and YELLIKA_SMS_SENDER_ID",
             )
 
-        if settings.otp_provider == "sms" and settings.otp_sms_provider == "senndo" and (
-            not settings.senndo_sms_api_key
+        if (
+            settings.otp_provider == "sms"
+            and settings.otp_sms_provider == "senndo"
+            and (not settings.senndo_sms_api_key)
         ):
             raise RuntimeError("OTP_PROVIDER=sms with OTP_SMS_PROVIDER=senndo requires SENNDO_SMS_API_KEY")
 

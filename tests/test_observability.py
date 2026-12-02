@@ -62,8 +62,8 @@ def test_json_logs_include_resource_identity_and_redact_secrets():
         logging.INFO,
         __file__,
         1,
-        "outbound Authorization: Bearer private-token password=not-for-logs OTP code 482913 "+
-        "email=someone@example.com phone=+2250700000000",
+        "outbound Authorization: Bearer private-token password=not-for-logs OTP code 482913 "
+        + "email=someone@example.com phone=+2250700000000",
         (),
         None,
     )

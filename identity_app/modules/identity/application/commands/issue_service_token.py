@@ -38,8 +38,10 @@ class IssueServiceToken:
             raise ApiError(401, "INVALID_CLIENT", "Identifiants service invalides.")
 
         now = datetime.now(UTC)
-        if not client.active or client.revoked_at is not None or (
-            client.expires_at is not None and client.expires_at <= now
+        if (
+            not client.active
+            or client.revoked_at is not None
+            or (client.expires_at is not None and client.expires_at <= now)
         ):
             observe_service_token_issuance(service=client.service_name, result="invalid_client")
             raise ApiError(401, "INVALID_CLIENT", "Identifiants service invalides.")

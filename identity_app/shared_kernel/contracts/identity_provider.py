@@ -50,5 +50,4 @@ class IdentityVerifierPort(Protocol):
     """What a module needs from DiddiFreeID on the request path. Deliberately
     one method: anything more would tempt a module into synchronous calls."""
 
-    async def verify(self, access_token: str) -> VerifiedIdentity:
-        ...
+    async def verify(self, access_token: str) -> VerifiedIdentity: ...

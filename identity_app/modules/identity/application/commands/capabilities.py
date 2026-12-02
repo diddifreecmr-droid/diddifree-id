@@ -85,18 +85,23 @@ class UpdateCapabilityProjection:
         if current is not None and event_id == current.last_event_id:
             observe_capability_event(operation="projection", result="duplicate", service=service)
             return current.as_payload()
-        if current is not None and operational_status == "validated" and current.access_status in {
-            "suspended", "revoked", "rejected",
-        }:
+        if (
+            current is not None
+            and operational_status == "validated"
+            and current.access_status
+            in {
+                "suspended",
+                "revoked",
+                "rejected",
+            }
+        ):
             observe_capability_event(operation="projection", result="access_conflict", service=service)
             raise ApiError(
                 409,
                 "CAPABILITY_ACCESS_CONFLICT",
                 "La validation ne peut pas réactiver un accès suspendu, révoqué ou rejeté.",
             )
-        if operational_status == "revalidated" and (
-            current is None or current.access_status != "suspended"
-        ):
+        if operational_status == "revalidated" and (current is None or current.access_status != "suspended"):
             observe_capability_event(operation="projection", result="invalid_transition", service=service)
             raise ApiError(
                 409,

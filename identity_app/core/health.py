@@ -61,22 +61,19 @@ def _check_otp_provider() -> dict[str, str]:
         "logging": True,
         "email": bool(settings.smtp_host and settings.smtp_username and settings.smtp_password),
         "smtp": bool(settings.smtp_host and settings.smtp_username and settings.smtp_password),
-        "whatsapp": bool(
-            settings.evolution_api_url
-            and settings.evolution_api_key
-            and settings.evolution_instance
-        ),
+        "whatsapp": bool(settings.evolution_api_url and settings.evolution_api_key and settings.evolution_instance),
         # The Telegram bot is commented out in core/lifespan.py; a token alone
         # does not make the channel deliverable.
         "telegram": False,
     }.get(provider, False)
     if provider == "sms":
-        configured = settings.otp_sms_provider == "logging" or (
-            settings.otp_sms_provider == "yellika"
-            and bool(settings.yellika_sms_token and settings.yellika_sms_sender_id)
-        ) or (
-            settings.otp_sms_provider == "senndo"
-            and bool(settings.senndo_sms_api_key)
+        configured = (
+            settings.otp_sms_provider == "logging"
+            or (
+                settings.otp_sms_provider == "yellika"
+                and bool(settings.yellika_sms_token and settings.yellika_sms_sender_id)
+            )
+            or (settings.otp_sms_provider == "senndo" and bool(settings.senndo_sms_api_key))
         )
     return {"status": "ok" if configured else "error"}
 
