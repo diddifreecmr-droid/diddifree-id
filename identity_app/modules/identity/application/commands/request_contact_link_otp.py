@@ -14,11 +14,11 @@ from identity_app.modules.identity.application.validation import validate_phone
 from identity_app.modules.identity.domain.contact_link import ContactLinkChallenge
 from identity_app.modules.identity.domain.interfaces import (
     ContactLinkChallengeRepository,
+    OtpRateLimiter,
     OtpSender,
     UserWriteRepository,
     WhatsAppNumberNotFound,
 )
-from identity_app.modules.identity.infra.rate_limiter import RedisOtpRateLimiter
 
 
 @dataclass
@@ -26,7 +26,7 @@ class RequestContactLinkOtp:
     challenges: ContactLinkChallengeRepository
     users: UserWriteRepository
     sender: OtpSender
-    rate_limiter: RedisOtpRateLimiter
+    rate_limiter: OtpRateLimiter
     otp: OtpPolicy
 
     async def __call__(

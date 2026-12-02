@@ -3,8 +3,5 @@
 application-imports-infra identity_app/modules/identity/application/commands/issue_service_token.py
 application-imports-infra identity_app/modules/identity/application/commands/logout.py
 application-imports-infra identity_app/modules/identity/application/commands/refresh_token.py
-application-imports-infra identity_app/modules/identity/application/commands/request_contact_link_otp.py
-application-imports-infra identity_app/modules/identity/application/commands/request_otp.py
 application-imports-infra identity_app/modules/identity/application/commands/verify_otp.py
-application-imports-infra identity_app/modules/identity/application/queries/get_identity_summary.py
 application-imports-infra identity_app/modules/identity/application/queries/get_jwks.py

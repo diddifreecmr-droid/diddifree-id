@@ -34,10 +34,10 @@ from identity_app.modules.identity.domain.interfaces import (
     OtpRepository,
     ProfileCache,
     RefreshTokenRepository,
+    ReviewOtpRateLimiter,
     UserActivityRepository,
     UserWriteRepository,
 )
-from identity_app.modules.identity.infra.rate_limiter import RedisReviewStaticOtpRateLimiter
 from identity_app.modules.identity.infra.token_service import TokenService
 
 
@@ -52,7 +52,7 @@ class VerifyOtp:
     otp: OtpPolicy
     review: ReviewOtpPolicy
     activity: UserActivityRepository | None = None
-    review_limiter: RedisReviewStaticOtpRateLimiter | None = None
+    review_limiter: ReviewOtpRateLimiter | None = None
 
     async def __call__(
         self,

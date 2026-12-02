@@ -12,12 +12,12 @@ from identity_app.modules.identity.application.policies import OtpPolicy, Review
 from identity_app.modules.identity.application.validation import validate_phone
 from identity_app.modules.identity.domain.entities import OtpCode
 from identity_app.modules.identity.domain.interfaces import (
+    OtpRateLimiter,
     OtpRepository,
     OtpSender,
     UserWriteRepository,
     WhatsAppNumberNotFound,
 )
-from identity_app.modules.identity.infra.rate_limiter import RedisOtpRateLimiter
 
 
 @dataclass
@@ -25,7 +25,7 @@ class RequestOtp:
     otps: OtpRepository
     users: UserWriteRepository
     sender: OtpSender
-    rate_limiter: RedisOtpRateLimiter
+    rate_limiter: OtpRateLimiter
     otp: OtpPolicy
     review: ReviewOtpPolicy
 
