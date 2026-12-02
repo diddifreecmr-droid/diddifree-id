@@ -88,8 +88,7 @@ def _recreate_test_database() -> None:
 
     with psycopg.connect(ADMIN_DSN, autocommit=True) as conn, conn.cursor() as cur:
         cur.execute(
-            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
-            "WHERE datname = %s AND pid <> pg_backend_pid()",
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()",
             (TEST_DB_NAME,),
         )
         cur.execute(f'DROP DATABASE IF EXISTS "{TEST_DB_NAME}"')

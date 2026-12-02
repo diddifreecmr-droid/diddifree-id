@@ -256,9 +256,7 @@ async def test_service_access_decision_is_idempotent_and_preserves_first_date(cl
     assert late_retry.json()["access_status"] == "suspended"
 
 
-async def test_admin_controls_access_without_overwriting_operational_status(
-    client, admin_session, user_session
-):
+async def test_admin_controls_access_without_overwriting_operational_status(client, admin_session, user_session):
     user_id = user_session["user"]["id"]
     request = await client.post(
         f"{API}/pro/capabilities/diddigo/driver/request",
@@ -314,9 +312,7 @@ async def test_non_backoffice_service_cannot_change_capability_access(client, us
     assert response.json()["error"]["code"] == "SERVICE_CAPABILITY_ACCESS_FORBIDDEN"
 
 
-async def test_rewards_reads_first_enabled_at_and_it_survives_reactivation(
-    client, admin_session, user_session
-):
+async def test_rewards_reads_first_enabled_at_and_it_survives_reactivation(client, admin_session, user_session):
     from identity_app.main import app
 
     user_id = user_session["user"]["id"]

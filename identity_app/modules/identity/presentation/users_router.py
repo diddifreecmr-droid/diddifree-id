@@ -133,8 +133,7 @@ async def verify_contact_link(
 async def backfill(
     since: datetime = Query(
         description=(
-            "Horodatage ISO 8601. Renvoie les comptes créés à partir de cet instant, "
-            "du plus ancien au plus récent."
+            "Horodatage ISO 8601. Renvoie les comptes créés à partir de cet instant, du plus ancien au plus récent."
         ),
         examples=["2026-07-01T00:00:00Z"],
     ),

@@ -120,9 +120,7 @@ class UserDeletionRequested(DomainEvent):
     def to_payload(self) -> dict:
         return super().to_payload() | {
             "scheduled_for": (
-                self.scheduled_for.astimezone(UTC).isoformat().replace("+00:00", "Z")
-                if self.scheduled_for
-                else None
+                self.scheduled_for.astimezone(UTC).isoformat().replace("+00:00", "Z") if self.scheduled_for else None
             ),
         }
 
@@ -144,9 +142,7 @@ class UserDeleted(DomainEvent):
     def to_payload(self) -> dict:
         return super().to_payload() | {
             "deleted_at": (
-                self.deleted_at.astimezone(UTC).isoformat().replace("+00:00", "Z")
-                if self.deleted_at
-                else None
+                self.deleted_at.astimezone(UTC).isoformat().replace("+00:00", "Z") if self.deleted_at else None
             ),
         }
 

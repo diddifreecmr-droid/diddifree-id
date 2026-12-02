@@ -51,9 +51,7 @@ def _user_to_domain(row: orm.UserModel) -> User:
         updated_at=row.updated_at,
         deletion_requested_at=row.deletion_requested_at,
         deletion_scheduled_for=row.deletion_scheduled_for,
-        deletion_previous_status=(
-            UserStatus(row.deletion_previous_status) if row.deletion_previous_status else None
-        ),
+        deletion_previous_status=(UserStatus(row.deletion_previous_status) if row.deletion_previous_status else None),
         deleted_at=row.deleted_at,
     )
 
@@ -120,18 +118,14 @@ class SqlAlchemyUserWriteRepository:
         # would then re-run its "first verification" branch and re-emit
         # `user.registered`. `populate_existing` forces a real SELECT.
         result = await self._session.execute(
-            select(orm.UserModel)
-            .where(orm.UserModel.id == user_id)
-            .execution_options(populate_existing=True),
+            select(orm.UserModel).where(orm.UserModel.id == user_id).execution_options(populate_existing=True),
         )
         row = result.scalar_one_or_none()
         return None if row is None else _user_to_domain(row)
 
     async def find_by_phone(self, phone: str) -> User | None:
         result = await self._session.execute(
-            select(orm.UserModel)
-            .where(orm.UserModel.phone == phone)
-            .execution_options(populate_existing=True),
+            select(orm.UserModel).where(orm.UserModel.phone == phone).execution_options(populate_existing=True),
         )
         row = result.scalar_one_or_none()
         return None if row is None else _user_to_domain(row)
@@ -255,9 +249,7 @@ class SqlAlchemyCapabilityWriteRepository:
         row = result.scalar_one_or_none()
         return None if row is None else _capability_to_domain(row)
 
-    async def has_access_event(
-        self, user_id: UUID, service: str, capability_type: str, event_id: str
-    ) -> bool:
+    async def has_access_event(self, user_id: UUID, service: str, capability_type: str, event_id: str) -> bool:
         result = await self._session.execute(
             select(orm.UserCapabilityAccessHistoryModel.id)
             .where(

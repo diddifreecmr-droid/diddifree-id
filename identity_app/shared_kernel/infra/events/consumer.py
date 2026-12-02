@@ -60,7 +60,10 @@ class RedisEventConsumer:
         start_id = "0" if from_beginning else "$"
         try:
             await self._redis.xgroup_create(
-                self._stream, self._group, id=start_id, mkstream=True,
+                self._stream,
+                self._group,
+                id=start_id,
+                mkstream=True,
             )
             logger.info("groupe de consommateurs %r créé sur %s", self._group, self._stream)
         except ResponseError as exc:

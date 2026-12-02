@@ -25,11 +25,7 @@ class _EventReader:
 
     async def read_named(self, name: str) -> list[dict]:
         entries = await self._redis.xrange(STREAM_KEY, f"({self._last_id}", "+")
-        return [
-            event
-            for _entry_id, fields in entries
-            if (event := json.loads(fields["payload"]))["event"] == name
-        ]
+        return [event for _entry_id, fields in entries if (event := json.loads(fields["payload"]))["event"] == name]
 
 
 @pytest.fixture
@@ -54,7 +50,11 @@ async def test_new_accounts_receive_a_false_review_claim(client, otp_code, phone
 
 
 async def test_admin_can_enable_review_account_with_audit_and_event(
-    client, admin_session, user_session, otp_code, events,
+    client,
+    admin_session,
+    user_session,
+    otp_code,
+    events,
 ):
     user_id = user_session["user"]["id"]
     changed = await client.patch(
@@ -148,7 +148,10 @@ async def test_malformed_review_claim_is_rejected(client, user_session):
 
 
 async def test_review_account_can_use_its_configured_static_code(
-    client, admin_session, user_session, monkeypatch,
+    client,
+    admin_session,
+    user_session,
+    monkeypatch,
 ):
     """A Review login never needs an OTP row or an outbound provider."""
     user_id = user_session["user"]["id"]
@@ -179,7 +182,10 @@ async def test_review_account_can_use_its_configured_static_code(
 
 
 async def test_review_static_code_is_locked_after_failed_attempts(
-    client, admin_session, user_session, monkeypatch,
+    client,
+    admin_session,
+    user_session,
+    monkeypatch,
 ):
     user_id = user_session["user"]["id"]
     enabled = await client.patch(

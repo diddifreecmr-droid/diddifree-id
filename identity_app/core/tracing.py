@@ -92,12 +92,14 @@ def configure_tracing(app: FastAPI | None = None) -> bool:
             resource=resource,
             sampler=ParentBased(TraceIdRatioBased(settings.otel_trace_sample_ratio)),
         )
-        exporter = _CountingSpanExporter(OTLPSpanExporter(
-            endpoint=endpoint,
-            headers=_headers(),
-            certificate_file=settings.otel_exporter_otlp_certificate or None,
-            timeout=settings.otel_export_timeout_seconds,
-        ))
+        exporter = _CountingSpanExporter(
+            OTLPSpanExporter(
+                endpoint=endpoint,
+                headers=_headers(),
+                certificate_file=settings.otel_exporter_otlp_certificate or None,
+                timeout=settings.otel_export_timeout_seconds,
+            )
+        )
         provider.add_span_processor(
             BatchSpanProcessor(
                 exporter,

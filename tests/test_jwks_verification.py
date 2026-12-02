@@ -157,7 +157,9 @@ async def test_a_module_refuses_a_suspended_account(client, user_session, admin_
     from identity_app.modules.identity.infra.token_service import TokenService
 
     stale_free_token = TokenService().issue_access_token(
-        user_id=UUID(user_session["user"]["id"]), role="user", status="suspended",
+        user_id=UUID(user_session["user"]["id"]),
+        role="user",
+        status="suspended",
     )
 
     verifier = JwksIdentityVerifier(

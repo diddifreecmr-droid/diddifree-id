@@ -23,8 +23,7 @@ def upgrade() -> None:
     # concurrent writes and pre-existing clients that bypass that convention.
     op.execute("DROP INDEX IF EXISTS identity.idx_users_email")
     op.execute(
-        "CREATE UNIQUE INDEX idx_users_email ON identity.users (lower(email)) "
-        "WHERE email IS NOT NULL",
+        "CREATE UNIQUE INDEX idx_users_email ON identity.users (lower(email)) WHERE email IS NOT NULL",
     )
     op.create_table(
         "contact_link_challenges",

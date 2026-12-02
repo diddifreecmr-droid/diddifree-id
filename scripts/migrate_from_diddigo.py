@@ -85,7 +85,7 @@ def migrate(source_dsn: str, target_dsn: str, *, dry_run: bool) -> Report:
     print(f"{len(rows)} compte(s) trouvé(s) dans DiddiGo (auth.users).")
 
     with psycopg.connect(target_dsn) as target, target.cursor() as cur:
-        for (user_id, phone, full_name, password_hash, role, status, created_at, updated_at) in rows:
+        for user_id, phone, full_name, password_hash, role, status, created_at, updated_at in rows:
             mapped_role = ROLE_MAP.get(role)
             if mapped_role is None:
                 report.unknown_role.append(f"{phone} (id={user_id}) : rôle {role!r}")

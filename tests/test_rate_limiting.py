@@ -109,11 +109,15 @@ async def test_refresh_tokens_are_never_stored_in_clear(client, user_session):
 
     async with async_session_factory() as session:
         hashes = (
-            await session.execute(
-                text("SELECT token_hash FROM identity.refresh_tokens WHERE user_id = :uid"),
-                {"uid": user_session["user"]["id"]},
+            (
+                await session.execute(
+                    text("SELECT token_hash FROM identity.refresh_tokens WHERE user_id = :uid"),
+                    {"uid": user_session["user"]["id"]},
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
     assert hashes
     assert user_session["refresh_token"] not in hashes

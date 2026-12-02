@@ -147,7 +147,11 @@ async def list_users(
     query: ListUsers = Depends(list_users_query),
 ) -> dict:
     return await query(
-        role=role, status=status, pending_kyc=pending_kyc, page=page, page_size=page_size,
+        role=role,
+        status=status,
+        pending_kyc=pending_kyc,
+        page=page,
+        page_size=page_size,
     )
 
 

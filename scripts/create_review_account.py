@@ -55,8 +55,7 @@ async def _create(args: argparse.Namespace) -> str:
             raise SystemExit("Ce numéro appartient déjà à un compte. Utilisez la route admin auditée pour le modifier.")
         if email is not None and await session.scalar(select(UserModel.id).where(UserModel.email == email)):
             raise SystemExit(
-                "Cette adresse e-mail appartient déjà à un compte. "
-                "Utilisez la route admin auditée pour le modifier.",
+                "Cette adresse e-mail appartient déjà à un compte. Utilisez la route admin auditée pour le modifier.",
             )
 
         user = UserModel(
