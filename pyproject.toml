@@ -78,10 +78,11 @@ max-complexity = 15
 "identity_app/modules/*/presentation/**" = ["TID251"]
 "identity_app/core/**" = ["TID251"]
 "identity_app/main.py" = ["TID251"]
-# Not business code: tests, migrations and one-off scripts may use the libraries.
+# Not business code: tests, migrations and one-off scripts may use the libraries,
+# and scripts may print (human decision, ticket 172).
 "tests/**" = ["TID251"]
 "alembic/**" = ["TID251"]
-"scripts/**" = ["TID251"]
+"scripts/**" = ["TID251", "T20"]
 
 # Alembic revisions are generated from `script.py.mako`; leave their import and
 # annotation style alone rather than diverging from what `alembic revision`
@@ -92,15 +93,6 @@ max-complexity = 15
 "identity_app/core/lifespan.py" = ["ERA001"]
 "identity_app/shared_kernel/events/bus.py" = ["TID251"]
 "identity_app/shared_kernel/contracts/identity_provider.py" = ["TID251"]
-"scripts/generate_keys.py" = ["T201"]
-"scripts/migrate_from_diddigo.py" = ["T201"]
-"scripts/provision_diddimap_clients.py" = ["T201"]
-"scripts/create_admin.py" = ["T201"]
-"scripts/create_service_client.py" = ["T201"]
-"scripts/create_review_account.py" = ["T201"]
-"scripts/worker_healthcheck.py" = ["T201"]
-"scripts/issue_service_token.py" = ["T201"]
-"scripts/provision_diddiadmin_diddisupport_client.py" = ["I001", "T201"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

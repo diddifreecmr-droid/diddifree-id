@@ -21,7 +21,6 @@ from sqlalchemy import select
 from identity_app.core.database import async_session_factory, engine
 from identity_app.modules.identity.infra.models import ServiceClientModel
 
-
 SERVICE_NAME = "diddiadmin"
 TARGET_AUDIENCE = "diddi-support"
 SCOPES = (
