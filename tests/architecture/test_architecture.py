@@ -54,6 +54,26 @@ def _layer(path: Path) -> str | None:
     return None
 
 
+def test_domain_and_application_never_touch_correlation_or_telemetry():
+    """Standard section 10: business code never reads headers, ContextVars or OpenTelemetry."""
+    banned = (
+        "opentelemetry",
+        "contextvars",
+        "identity_app.core.logging",
+        "identity_app.core.tracing",
+        "identity_app.core.http_client",
+        "identity_app.core.observability",
+    )
+    offenders = []
+    for path in sorted(APP.rglob("*.py")):
+        if _layer(path) not in {"domain", "application"}:
+            continue
+        bad = {name for name in _imports(path) if name.startswith(banned)}
+        if bad:
+            offenders.append(f"{_rel(path)}: {sorted(bad)}")
+    assert not offenders, offenders
+
+
 def test_shared_kernel_outside_infra_is_pure():
     """Standard section 9, rule 14: `shared_kernel/` (except `infra/`) imports no technology."""
     offenders = []

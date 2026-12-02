@@ -80,12 +80,17 @@ def _truncate(value: str, maximum_bytes: int) -> str:
 
 
 def new_request_id(candidate: str | None = None, fallback: str | None = None) -> str:
-    """Return a valid request/correlation id or create an opaque replacement."""
+    """Return a valid request id, or create an opaque replacement.
 
-    for value in (candidate, fallback):
-        normalized = (value or "").strip()
-        if _request_id_pattern.fullmatch(normalized):
-            return normalized
+    `fallback` (the `X-Correlation-ID` alias) is used only when `candidate`
+    (`X-Request-ID`) is absent. A present but invalid `X-Request-ID` is replaced,
+    never swapped for the alias (standard section 10, P1).
+    """
+
+    chosen = candidate if candidate is not None else fallback
+    normalized = (chosen or "").strip()
+    if _request_id_pattern.fullmatch(normalized):
+        return normalized
     return uuid.uuid4().hex
 
 

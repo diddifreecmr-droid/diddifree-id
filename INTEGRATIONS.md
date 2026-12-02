@@ -2,7 +2,7 @@
 
 > Outside view: how this module talks to the other DiddiFree modules.
 > Everything in "Exposes" is a **contract**. Changing it follows the contract-change rule in `coord/PROTOCOL.md`.
-> Last checked against code: 2026-12-02 (ticket 195: events and JWKS verifier moved to `shared_kernel/infra`). Before: 2026-12-01 (`main` 7f51454 plus ticket 083: first-enabled-at correction route). Earlier: 2026-11-25 ticket 029, profile `created_at`, consumer `diddi-rewards`. Mark anything unsure as "not verified".
+> Last checked against code: 2026-12-02 (tickets 177 and 195: events and JWKS verifier moved to `shared_kernel/infra`). Before: 2026-12-01 (`main` 7f51454 plus ticket 083: first-enabled-at correction route). Earlier: 2026-11-25 ticket 029, profile `created_at`, consumer `diddi-rewards`. Mark anything unsure as "not verified".
 
 Consumers were checked by reading sibling folders under `D:\DIDDI-DEV` (read-only greps for the JWKS URL, the token endpoint and the API paths). Repos not cloned there (DiddiRadar/Pilotage, DiddiFree Pro) are "not verified". "None found" means the grep found no caller; it is not proof that nobody calls it.
 
@@ -123,6 +123,8 @@ Channel choice: `OTP_PROVIDER` is the default channel (`logging`, `email`, `sms`
 - Legacy, still accepted on `/users/{id}`, `/users/{id}/role`, `/users/backfill`: header `X-Service-Key` matching `SERVICE_API_KEYS`, and hand-made `role=service` tokens without `token_type` (no scope check).
 - Token endpoint: `client_id` + `client_secret` (stored as SHA-256), `X-Client-ID` must match; errors `INVALID_CLIENT` (401), `INVALID_AUDIENCE` (403), `INVALID_SCOPE` (403).
 - Metrics: bearer equal to `METRICS_BEARER_TOKEN`.
+
+**Correlation headers (ticket 177).** Accepted: `X-Request-ID` (format `[A-Za-z0-9._-]{1,128}`, else replaced by a new id), `X-Correlation-ID` only when `X-Request-ID` is absent, W3C `traceparent` (CORS allows it). Returned: `X-Request-ID` on every response, including crash 500s. Sent on every outgoing call (Senndo, Yellika, WhatsApp, Telegram, JWKS verifier): `X-Request-ID`, plus `traceparent` when `OTEL_ENABLED=true`. Events on `identity.events` carry `request_id` and `traceparent` as extra stream fields (the `payload` field is unchanged).
 
 ## 4. If you change X, tell Y
 | If you change... | These repos must know | How they are affected |

@@ -85,6 +85,8 @@ ruff check .
 - First admin: `python scripts/create_admin.py ...` from the backend console, never over HTTP (`README.md`).
 - Local branch is `main`. `ECOSYSTEM_MAP.md` says the GitHub default is `dev` and the Portainer stack `diddi-auth` deploys `main` with `docker-compose.portainer.yml`.
 
+**Request correlation (ticket 177, standard section 10, P1-P6).** P1 incoming + P2 context: `RequestObservabilityMiddleware` in `main.py` and `core/logging.py` (`new_request_id`, ContextVar). P3 logs: `core/logging.py` (`JsonFormatter`). P4 outgoing: every httpx client is built with `core/http_client.py` `correlated_async_client` (adds `X-Request-ID` on every call, outside providers included; one place for a future allow-list); `traceparent` comes from the httpx instrumentation when tracing is on. P5 events: `shared_kernel/infra/events/publisher.py` writes `request_id` + `traceparent`; `core/tracing.py` `consume_event_trace_context` restores both. P6 tracing: `core/tracing.py`, off unless `OTEL_ENABLED=true`; `configure_tracing(app)` is called from `main.py` **before the app starts** (inside the lifespan the FastAPI instrumentation produced no spans); span URLs are cleaned (`clean_url`: Telegram bot token, query string). Business code (`domain/`, `application/`) never imports any of this (architecture test).
+
 ## 8. Critical zones — ask before editing (proposed — human to confirm)
 | Path | Why it is critical | What breaks if changed wrongly |
 |---|---|---|

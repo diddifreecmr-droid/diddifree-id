@@ -18,7 +18,7 @@ class FakeResponse:
 class FakeAsyncClient:
     calls: list[dict] = []
 
-    def __init__(self, *, timeout: int) -> None:
+    def __init__(self, *, timeout: int, **_kwargs: object) -> None:
         self.timeout = timeout
 
     async def __aenter__(self) -> FakeAsyncClient:

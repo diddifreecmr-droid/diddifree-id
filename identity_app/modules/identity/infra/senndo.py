@@ -7,6 +7,7 @@ import logging
 
 import httpx
 
+from identity_app.core.http_client import correlated_async_client
 from identity_app.core.settings import settings
 from identity_app.modules.identity.domain.otp_delivery import (
     OtpDeliveryRequest,
@@ -69,7 +70,7 @@ class SenndoSmsOtpSender:
 
         url = f"{settings.senndo_sms_base_url.rstrip('/')}/v1/messages"
         try:
-            async with httpx.AsyncClient(timeout=settings.senndo_sms_timeout_seconds) as client:
+            async with correlated_async_client(timeout=settings.senndo_sms_timeout_seconds) as client:
                 response = await client.post(url, json=payload, headers=headers)
                 response.raise_for_status()
         except httpx.HTTPError as exc:
