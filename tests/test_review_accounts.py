@@ -10,7 +10,7 @@ import pytest
 
 from identity_app.core.settings import settings
 from identity_app.modules.identity.infra.token_service import ALGORITHM, TokenService
-from identity_app.shared_kernel.events.bus import STREAM_KEY
+from identity_app.shared_kernel.events.contracts import STREAM_KEY
 from tests.conftest import API, register_and_verify
 
 

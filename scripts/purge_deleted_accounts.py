@@ -36,7 +36,7 @@ from identity_app.core.worker_health import record_worker_heartbeat
 from identity_app.modules.identity.domain.events import UserDeleted
 from identity_app.modules.identity.infra import models as orm
 from identity_app.modules.identity.infra.cache import RedisProfileCache
-from identity_app.shared_kernel.events.bus import RedisEventPublisher
+from identity_app.shared_kernel.infra.events.publisher import RedisEventPublisher
 
 logger = logging.getLogger("account_purger")
 

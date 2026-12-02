@@ -75,6 +75,7 @@ max-complexity = 15
 [tool.ruff.lint.per-file-ignores]
 # Where banned imports belong (standard section 9, rule 9).
 "identity_app/modules/*/infra/**" = ["TID251"]
+"identity_app/shared_kernel/infra/**" = ["TID251"]
 "identity_app/modules/*/presentation/**" = ["TID251"]
 "identity_app/core/**" = ["TID251"]
 "identity_app/main.py" = ["TID251"]
@@ -89,10 +90,7 @@ max-complexity = 15
 # will write next time.
 "alembic/versions/*" = ["E501", "I001", "UP007", "UP035"]
 
-# baseline (standard section 9) - remove the line when fixed
-"identity_app/core/lifespan.py" = ["ERA001"]
-"identity_app/shared_kernel/events/bus.py" = ["TID251"]
-"identity_app/shared_kernel/contracts/identity_provider.py" = ["TID251"]
+# baseline (standard section 9): empty - nothing left to remove
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

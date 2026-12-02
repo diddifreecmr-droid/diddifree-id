@@ -72,7 +72,7 @@ from identity_app.modules.identity.infra.write_repository import (
     SqlAlchemyUserActivityWriteRepository,
     SqlAlchemyUserWriteRepository,
 )
-from identity_app.shared_kernel.events.bus import RedisEventPublisher
+from identity_app.shared_kernel.infra.events.publisher import RedisEventPublisher
 
 # --- sessions & shared resources -------------------------------------------
 

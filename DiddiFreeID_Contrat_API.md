@@ -53,7 +53,7 @@ l'écosystème.
 réintroduire le goulot d'étranglement que l'architecture est justement conçue pour éviter.
 
 **Implémentation :** le code de vérification est fourni, prêt à être copié dans un module :
-`identity_app/shared_kernel/contracts/identity_provider.py`. Il ne dépend que de `httpx` et `pyjwt`, gère
+`identity_app/shared_kernel/infra/identity_provider.py`. Il ne dépend que de `httpx` et `pyjwt`, gère
 le cache du JWKS et le rafraîchissement immédiat sur `kid` inconnu. Inutile de le réécrire par équipe.
 
 ### Format d'erreur (identique à DiddiGo)
@@ -877,7 +877,7 @@ Un flux unique plutôt qu'un par type d'événement : l'ordre est ainsi garanti 
 même utilisateur, et un `role_changed` ne peut pas être livré après la suspension qui l'a suivi. Les
 consommateurs filtrent par nom.
 
-**Côté abonné**, un helper prêt à l'emploi est fourni dans `shared_kernel/events/bus.py` :
+**Côté abonné**, un helper prêt à l'emploi est fourni dans `shared_kernel/infra/events/consumer.py` :
 
 ```python
 consumer = RedisEventConsumer(redis, group="diddi-wallet", name="worker-1")
