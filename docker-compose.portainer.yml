@@ -56,6 +56,16 @@ services:
       EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
       EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE:-}
       EVOLUTION_API_TIMEOUT_SECONDS: ${EVOLUTION_API_TIMEOUT_SECONDS:-20}
+      # SMS channel: OTP_SMS_PROVIDER picks logging (no real SMS), yellika or
+      # senndo. Tokens stay in the Portainer stack env; startup validates them.
+      OTP_SMS_PROVIDER: ${OTP_SMS_PROVIDER:-logging}
+      YELLIKA_SMS_BASE_URL: ${YELLIKA_SMS_BASE_URL:-https://panel.yellikasms.com}
+      YELLIKA_SMS_TOKEN: ${YELLIKA_SMS_TOKEN:-}
+      YELLIKA_SMS_SENDER_ID: ${YELLIKA_SMS_SENDER_ID:-}
+      YELLIKA_SMS_TIMEOUT_SECONDS: ${YELLIKA_SMS_TIMEOUT_SECONDS:-20}
+      SENNDO_SMS_BASE_URL: ${SENNDO_SMS_BASE_URL:-https://api.senndo.com}
+      SENNDO_SMS_API_KEY: ${SENNDO_SMS_API_KEY:-}
+      SENNDO_SMS_TIMEOUT_SECONDS: ${SENNDO_SMS_TIMEOUT_SECONDS:-30}
       # Telegram bot commented out (core/lifespan.py). Rotate the token before
       # reinstating: the previous one reached the logs.
       # TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
