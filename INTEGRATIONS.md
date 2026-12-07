@@ -163,5 +163,5 @@ Channel choice: `OTP_PROVIDER` is the default channel (`logging`, `email`, `sms`
 - **DiddiSupport → DiddiFreeID context call**: the route and contract exist here; a configured connector on the DiddiSupport side is not verified.
 - **Pilotage/DiddiRadar and DiddiFree Pro** consumers are not verified (repos not available locally).
 - **`diddi-files` and `abidjanmaps-backend` user-token checks**, and the live list of registered service clients (it is database content), are not verified.
-- **Portainer stack and SMS**: `docker-compose.portainer.yml` does not pass `OTP_SMS_PROVIDER`, `YELLIKA_*` or `SENNDO_*`, so the `sms` channel there uses the `logging` provider. Whether staging overrides this another way is not verified.
+- **Portainer stack and SMS**: `docker-compose.portainer.yml` passes `OTP_SMS_PROVIDER`, `YELLIKA_*` and `SENNDO_*` since ticket 284. Default is `logging` (no real SMS): the stack env must set `OTP_SMS_PROVIDER=yellika` or `senndo` plus its token. Not verified on staging until redeployed.
 - Not read: `.env.example`, `DiddiFreeID_Contrat_API.md` (full text), `docs/SERVICE_TOKEN_RUNBOOK.md`, `docs/OBSERVABILITY*.md`, the observability manifest. Env var names above come from `identity_app/core/settings.py` and the compose files.
