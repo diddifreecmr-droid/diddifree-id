@@ -25,6 +25,7 @@ from identity_app.core.lifespan import lifespan
 from identity_app.core.logging import configure_logging, new_request_id, reset_request_id, set_request_id
 from identity_app.core.metrics import configure_metrics, metrics_payload, observe_http_request, route_template
 from identity_app.core.settings import settings
+from identity_app.core.tracing import configure_tracing
 from identity_app.modules.identity.presentation.admin_router import router as admin_router
 from identity_app.modules.identity.presentation.auth_router import router as auth_router
 from identity_app.modules.identity.presentation.jwks_router import router as jwks_router
@@ -121,9 +122,12 @@ app.add_middleware(
     allow_origin_regex=settings.cors_allowed_origin_regex,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Client-ID", "X-Service-Key", "X-Request-ID"],
+    allow_headers=["Authorization", "Content-Type", "X-Client-ID", "X-Service-Key", "X-Request-ID", "traceparent"],
 )
 app.add_middleware(RequestObservabilityMiddleware)
+# Before the first request: the FastAPI instrumentation cannot be added once the
+# server has started the app. Off unless OTEL_ENABLED=true.
+configure_tracing(app)
 
 app.add_exception_handler(ApiError, api_error_handler)
 
@@ -140,10 +144,7 @@ async def validation_error_handler(_: Request, exc: RequestValidationError):
         422,
         "VALIDATION_ERROR",
         "Certains champs de la requête sont invalides.",
-        [
-            {"field": ".".join(str(part) for part in error["loc"][1:]), "reason": error["msg"]}
-            for error in exc.errors()
-        ],
+        [{"field": ".".join(str(part) for part in error["loc"][1:]), "reason": error["msg"]} for error in exc.errors()],
     )
 
 

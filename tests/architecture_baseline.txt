@@ -1,0 +1,2 @@
+# Architecture baseline (standard section 9). One line per violation: <rule> <file>.
+# Only remove lines.

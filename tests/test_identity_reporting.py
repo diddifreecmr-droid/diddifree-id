@@ -9,9 +9,7 @@ from sqlalchemy import select
 from tests.conftest import API, register_and_verify
 
 
-async def test_successful_otp_verification_records_identity_activity(
-    client, otp_code, phone_factory
-):
+async def test_successful_otp_verification_records_identity_activity(client, otp_code, phone_factory):
     from identity_app.core.database import async_session_factory
     from identity_app.modules.identity.infra.models import UserActivityDailyModel
 
@@ -29,9 +27,7 @@ async def test_successful_otp_verification_records_identity_activity(
     assert rows[0].source == "authentication"
 
 
-async def test_pilotage_identity_summary_reports_distinct_dau_and_mau(
-    client, otp_code, phone_factory
-):
+async def test_pilotage_identity_summary_reports_distinct_dau_and_mau(client, otp_code, phone_factory):
     from identity_app.core.database import async_session_factory
     from identity_app.core.settings import settings
     from identity_app.modules.identity.infra.models import (

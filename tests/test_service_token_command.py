@@ -56,7 +56,7 @@ async def test_service_token_requires_allowed_audience_and_scope() -> None:
     import hashlib
 
     client = make_client(hashlib.sha256(b"secret").hexdigest())
-    command = IssueServiceToken(clients=FakeClients(client), tokens=FakeTokens())
+    command = IssueServiceToken(clients=FakeClients(client), tokens=FakeTokens(), lifetime_seconds=600)
 
     with pytest.raises(ApiError) as error:
         await command(
@@ -76,7 +76,7 @@ async def test_service_token_returns_short_lived_bearer_response() -> None:
 
     client = make_client(hashlib.sha256(b"secret").hexdigest())
     tokens = FakeTokens()
-    command = IssueServiceToken(clients=FakeClients(client), tokens=tokens)
+    command = IssueServiceToken(clients=FakeClients(client), tokens=tokens, lifetime_seconds=600)
 
     result = await command(
         grant_type="client_credentials",
@@ -90,9 +90,7 @@ async def test_service_token_returns_short_lived_bearer_response() -> None:
     assert result["token_type"] == "Bearer"
     assert result["scope"] == "profile:read ride-summary:read"
     assert tokens.kwargs["audience"] == "diddifree-id"
-    assert 'diddifree_service_token_issuance_total{result="issued",service="pilotage"}' in (
-        generate_latest().decode()
-    )
+    assert 'diddifree_service_token_issuance_total{result="issued",service="pilotage"}' in (generate_latest().decode())
 
 
 @pytest.mark.asyncio
@@ -101,7 +99,7 @@ async def test_service_token_allows_a_registered_food_audience() -> None:
 
     client = make_food_client(hashlib.sha256(b"secret").hexdigest())
     tokens = FakeTokens()
-    command = IssueServiceToken(clients=FakeClients(client), tokens=tokens)
+    command = IssueServiceToken(clients=FakeClients(client), tokens=tokens, lifetime_seconds=600)
 
     result = await command(
         grant_type="client_credentials",
@@ -122,7 +120,7 @@ async def test_expired_service_client_is_rejected() -> None:
 
     client = make_client(hashlib.sha256(b"secret").hexdigest())
     client = ServiceClient(**{**client.__dict__, "expires_at": datetime.now(UTC) - timedelta(seconds=1)})
-    command = IssueServiceToken(clients=FakeClients(client), tokens=FakeTokens())
+    command = IssueServiceToken(clients=FakeClients(client), tokens=FakeTokens(), lifetime_seconds=600)
 
     with pytest.raises(ApiError) as error:
         await command(

@@ -96,9 +96,7 @@ async def provision_clients(*, environment: str) -> list[dict[str, str]]:
                 continue
 
             if client.service_name != spec.service_name or client.environment != environment:
-                raise RuntimeError(
-                    f"Client {client_id} existe avec un service ou environnement incompatible."
-                )
+                raise RuntimeError(f"Client {client_id} existe avec un service ou environnement incompatible.")
             client.allowed_audiences = ["diddimap"]
             client.allowed_scopes = list(spec.scopes)
             results.append(

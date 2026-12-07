@@ -21,6 +21,7 @@ from identity_app.core.auth_deps import (
 from identity_app.core.deps import (
     change_review_account_command,
     change_status_command,
+    correct_capability_first_enabled_at_command,
     decide_kyc_command,
     get_my_capabilities_query,
     list_users_query,
@@ -31,6 +32,7 @@ from identity_app.core.errors import ApiError
 from identity_app.modules.identity.application.commands import (
     ChangeReviewAccount,
     ChangeStatus,
+    CorrectCapabilityFirstEnabledAt,
     DecideKyc,
     UpdateCapabilityAccess,
 )
@@ -40,6 +42,7 @@ from identity_app.modules.identity.infra.read_repository import MAX_PAGE_SIZE
 from identity_app.modules.identity.infra.service_client_repository import SqlAlchemyServiceClientRepository
 from identity_app.modules.identity.presentation.schemas import (
     CapabilityAccessRequest,
+    CapabilityFirstEnabledAtCorrectionRequest,
     CapabilityResponse,
     ChangeStatusRequest,
     KycDecisionRequest,
@@ -144,7 +147,11 @@ async def list_users(
     query: ListUsers = Depends(list_users_query),
 ) -> dict:
     return await query(
-        role=role, status=status, pending_kyc=pending_kyc, page=page, page_size=page_size,
+        role=role,
+        status=status,
+        pending_kyc=pending_kyc,
+        page=page,
+        page_size=page_size,
     )
 
 
@@ -230,6 +237,35 @@ async def update_capability_access(
         service=service,
         capability_type=capability_type,
         access_status=payload.access_status,
+    )
+
+
+@router.post(
+    "/users/{user_id}/capabilities/{service}/{capability_type}/first-enabled-at-correction",
+    response_model=CapabilityResponse,
+)
+async def correct_capability_first_enabled_at(
+    user_id: UUID,
+    service: str,
+    capability_type: str,
+    payload: CapabilityFirstEnabledAtCorrectionRequest,
+    caller: User | None = Depends(require_backoffice_capability_write),
+    command: CorrectCapabilityFirstEnabledAt = Depends(correct_capability_first_enabled_at_command),
+) -> dict:
+    """Fix a wrong first-validation date. Audited in the capability access history.
+
+    Services cannot move `first_enabled_at`; this is the only way, for an admin or
+    Backoffice (scope `capabilities:access:write`). A caller that is not a user is the
+    Backoffice service.
+    """
+    return await command(
+        user_id=user_id,
+        service=service,
+        capability_type=capability_type,
+        first_enabled_at=payload.first_enabled_at,
+        reason=payload.reason,
+        event_id=payload.event_id,
+        corrected_by=f"admin:{caller.id}" if caller is not None else "service:backoffice",
     )
 
 

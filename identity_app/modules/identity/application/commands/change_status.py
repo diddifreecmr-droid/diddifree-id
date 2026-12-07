@@ -44,8 +44,7 @@ class ChangeStatus:
             raise ApiError(
                 422,
                 "INVALID_STATUS",
-                f"Statut inconnu : {status!r}. Valeurs acceptées : "
-                f"{', '.join(s.value for s in UserStatus)}.",
+                f"Statut inconnu : {status!r}. Valeurs acceptées : {', '.join(s.value for s in UserStatus)}.",
                 {"field": "status"},
             ) from exc
 

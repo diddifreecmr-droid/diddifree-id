@@ -11,11 +11,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from identity_app.shared_kernel.contracts.identity_provider import (
-    JwksIdentityVerifier,
-    TokenInvalid,
-    UserNotActive,
-)
+from identity_app.shared_kernel.contracts.identity_provider import TokenInvalid, UserNotActive
+from identity_app.shared_kernel.infra.identity_provider import JwksIdentityVerifier
 from tests.conftest import API
 
 
@@ -160,7 +157,9 @@ async def test_a_module_refuses_a_suspended_account(client, user_session, admin_
     from identity_app.modules.identity.infra.token_service import TokenService
 
     stale_free_token = TokenService().issue_access_token(
-        user_id=UUID(user_session["user"]["id"]), role="user", status="suspended",
+        user_id=UUID(user_session["user"]["id"]),
+        role="user",
+        status="suspended",
     )
 
     verifier = JwksIdentityVerifier(

@@ -6,6 +6,7 @@ import logging
 
 import httpx
 
+from identity_app.core.http_client import correlated_async_client
 from identity_app.core.settings import settings
 from identity_app.modules.identity.domain.otp_delivery import (
     OtpDeliveryRequest,
@@ -69,7 +70,7 @@ class YellikaSmsOtpSender:
         }
 
         try:
-            async with httpx.AsyncClient(timeout=settings.yellika_sms_timeout_seconds) as client:
+            async with correlated_async_client(timeout=settings.yellika_sms_timeout_seconds) as client:
                 response = await client.post(url, json=payload, headers=headers)
                 response.raise_for_status()
         except httpx.HTTPError as exc:
@@ -80,9 +81,11 @@ class YellikaSmsOtpSender:
         try:
             body = response.json()
             if isinstance(body, dict):
-                provider_message_id = str(body.get("message_id") or body.get("id")) if (
-                    body.get("message_id") is not None or body.get("id") is not None
-                ) else None
+                provider_message_id = (
+                    str(body.get("message_id") or body.get("id"))
+                    if (body.get("message_id") is not None or body.get("id") is not None)
+                    else None
+                )
         except ValueError:
             logger.warning("Yellika SMS returned a non-JSON success response")
 

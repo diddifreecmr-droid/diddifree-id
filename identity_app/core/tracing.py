@@ -7,8 +7,10 @@ collector must only drop telemetry, never affect identity operations.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from fastapi import FastAPI
@@ -27,6 +29,31 @@ from identity_app.core.settings import settings
 
 logger = logging.getLogger(__name__)
 _configured = False
+# Telegram puts the bot credential in the URL path (`/bot<id>:<secret>/...`).
+_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+_PATH_SECRET = re.compile(r"(?i)/bot[^/]+")
+
+
+def clean_url(url: str) -> str:
+    """URL safe for span attributes: no credential in the path, no query, no fragment."""
+
+    parts = urlsplit(url)
+    path = _PATH_SECRET.sub("/bot***", parts.path)
+    return f"{parts.scheme}://{parts.netloc}{path}" if parts.scheme else path
+
+
+def _clean_span_url(span, request) -> None:  # noqa: ANN001
+    """httpx instrumentation hook: overwrite the URL attributes with the cleaned one."""
+
+    if span is None or not span.is_recording():
+        return
+    cleaned = clean_url(str(request.url))
+    span.set_attribute("url.full", cleaned)
+    span.set_attribute("http.url", cleaned)
+
+
+async def _clean_span_url_async(span, request) -> None:  # noqa: ANN001
+    _clean_span_url(span, request)
 
 
 class _CountingSpanExporter(SpanExporter):
@@ -92,12 +119,14 @@ def configure_tracing(app: FastAPI | None = None) -> bool:
             resource=resource,
             sampler=ParentBased(TraceIdRatioBased(settings.otel_trace_sample_ratio)),
         )
-        exporter = _CountingSpanExporter(OTLPSpanExporter(
-            endpoint=endpoint,
-            headers=_headers(),
-            certificate_file=settings.otel_exporter_otlp_certificate or None,
-            timeout=settings.otel_export_timeout_seconds,
-        ))
+        exporter = _CountingSpanExporter(
+            OTLPSpanExporter(
+                endpoint=endpoint,
+                headers=_headers(),
+                certificate_file=settings.otel_exporter_otlp_certificate or None,
+                timeout=settings.otel_export_timeout_seconds,
+            )
+        )
         provider.add_span_processor(
             BatchSpanProcessor(
                 exporter,
@@ -108,8 +137,20 @@ def configure_tracing(app: FastAPI | None = None) -> bool:
         )
         trace.set_tracer_provider(provider)
         if app is not None:
-            FastAPIInstrumentor.instrument_app(app)
-        HTTPXClientInstrumentor().instrument()
+            # Starlette builds its middleware stack when the server first calls
+            # the app (the lifespan call), so instrumenting later silently
+            # produces no spans. `main.py` therefore calls this before serving.
+            if app.middleware_stack is None:
+                FastAPIInstrumentor.instrument_app(app)
+            else:
+                logger.warning(
+                    "tracing_app_already_started",
+                    extra={"event": "observability.tracing.app_already_started"},
+                )
+        HTTPXClientInstrumentor().instrument(
+            request_hook=_clean_span_url,
+            async_request_hook=_clean_span_url_async,
+        )
         _configured = True
         logger.info("tracing_configured", extra={"event": "observability.tracing.configured"})
         return True
@@ -151,19 +192,26 @@ def inject_trace_context() -> dict[str, str]:
 
 @contextmanager
 def consume_event_trace_context(headers: dict[str, str], name: str) -> Iterator[None]:
-    """Resume a propagated Redis Stream trace in a consuming worker.
+    """Resume a propagated Redis Stream trace (and request id) in a consuming worker.
 
     DiddiFreeID currently publishes domain events but does not consume them.
     The helper keeps the cross-service contract explicit for future local
     consumers without changing the published domain-event payload.
     """
 
+    # Lazy import: `core.logging` imports this module.
+    from identity_app.core.logging import reset_request_id, set_request_id
+
     extracted = propagate.extract(headers)
     token = context.attach(extracted)
+    request_id = headers.get("request_id")
+    request_id_token = set_request_id(request_id) if request_id and _REQUEST_ID.fullmatch(request_id) else None
     try:
         with trace.get_tracer(__name__).start_as_current_span(name):
             yield
     finally:
+        if request_id_token is not None:
+            reset_request_id(request_id_token)
         context.detach(token)
 
 

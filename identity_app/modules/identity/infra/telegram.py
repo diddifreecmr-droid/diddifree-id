@@ -11,12 +11,12 @@ import asyncio
 import logging
 from collections.abc import Mapping
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from identity_app.core.database import async_session_factory
 from identity_app.core.errors import ApiError
+from identity_app.core.http_client import correlated_async_client
 from identity_app.core.settings import settings
 from identity_app.modules.identity.application.validation import validate_phone
 from identity_app.modules.identity.domain.otp_delivery import (
@@ -35,7 +35,7 @@ class TelegramApiError(RuntimeError):
 class TelegramClient:
     def __init__(self, token: str, *, poll_timeout_seconds: int = 25) -> None:
         self._poll_timeout_seconds = poll_timeout_seconds
-        self._http = httpx.AsyncClient(
+        self._http = correlated_async_client(
             base_url=f"https://api.telegram.org/bot{token}",
             timeout=35.0,
         )

@@ -56,7 +56,7 @@ class EventReader:
         self._last_id = last_id
 
     async def read(self) -> list[dict]:
-        from identity_app.shared_kernel.events.bus import STREAM_KEY
+        from identity_app.shared_kernel.events.contracts import STREAM_KEY
 
         entries = await self._redis.xrange(STREAM_KEY, f"({self._last_id}", "+")
         return [json.loads(fields["payload"]) for _entry_id, fields in entries]
@@ -70,7 +70,7 @@ async def events():
     """Return a Redis Stream reader positioned at the current stream tail."""
     from identity_app.core.redis import create_redis_pool
     from identity_app.core.settings import settings
-    from identity_app.shared_kernel.events.bus import STREAM_KEY
+    from identity_app.shared_kernel.events.contracts import STREAM_KEY
 
     redis = create_redis_pool(settings.redis_url)
     tail = await redis.xrevrange(STREAM_KEY, "+", "-", count=1)
@@ -88,8 +88,7 @@ def _recreate_test_database() -> None:
 
     with psycopg.connect(ADMIN_DSN, autocommit=True) as conn, conn.cursor() as cur:
         cur.execute(
-            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
-            "WHERE datname = %s AND pid <> pg_backend_pid()",
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()",
             (TEST_DB_NAME,),
         )
         cur.execute(f'DROP DATABASE IF EXISTS "{TEST_DB_NAME}"')

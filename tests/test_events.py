@@ -16,7 +16,7 @@ import json
 
 import pytest
 
-from identity_app.shared_kernel.events.bus import STREAM_KEY
+from identity_app.shared_kernel.events.contracts import STREAM_KEY
 from tests.conftest import API, SERVICE_KEY, register_and_verify
 
 
@@ -51,7 +51,10 @@ async def events():
 
 
 async def test_first_verification_publishes_user_registered(
-    client, otp_code, phone_factory, events,
+    client,
+    otp_code,
+    phone_factory,
+    events,
 ):
     phone = phone_factory()
     body = await register_and_verify(client, otp_code, phone)
@@ -68,7 +71,10 @@ async def test_first_verification_publishes_user_registered(
 
 
 async def test_second_login_does_not_republish_user_registered(
-    client, otp_code, phone_factory, events,
+    client,
+    otp_code,
+    phone_factory,
+    events,
 ):
     """Wallet creates an account on this event. Emitting it on every login
     would give a returning user a second wallet."""
@@ -85,14 +91,16 @@ async def test_second_login_does_not_republish_user_registered(
 
 
 async def test_events_survive_a_consumer_that_was_not_listening(
-    client, otp_code, phone_factory,
+    client,
+    otp_code,
+    phone_factory,
 ):
     """The reason for moving off Pub/Sub. A module down at publication time must
     still find the event when it comes back — otherwise a user ends up with no
     wallet and nothing reports it."""
     from identity_app.core.redis import create_redis_pool
     from identity_app.core.settings import settings
-    from identity_app.shared_kernel.events.bus import RedisEventConsumer
+    from identity_app.shared_kernel.infra.events.consumer import RedisEventConsumer
 
     # Nobody is subscribed at this point.
     body = await register_and_verify(client, otp_code, phone_factory())
@@ -115,7 +123,7 @@ async def test_an_unacknowledged_event_is_redelivered(client, otp_code, phone_fa
     what `ack`-after-handling buys, and why handlers must be idempotent."""
     from identity_app.core.redis import create_redis_pool
     from identity_app.core.settings import settings
-    from identity_app.shared_kernel.events.bus import RedisEventConsumer
+    from identity_app.shared_kernel.infra.events.consumer import RedisEventConsumer
 
     await register_and_verify(client, otp_code, phone_factory())
 
@@ -155,7 +163,9 @@ async def test_role_change_publishes_both_roles(client, user_session, admin_sess
 
 
 async def test_a_kyc_request_publishes_user_updated_not_role_changed(
-    client, user_session, events,
+    client,
+    user_session,
+    events,
 ):
     """Nothing was granted yet. Publishing `user.role_changed` here would have
     Ride switch on driver features for someone whose file is still open."""
@@ -199,7 +209,10 @@ async def test_kyc_approval_publishes_role_changed(client, user_session, admin_s
 
 
 async def test_suspension_publishes_user_suspended_with_reason(
-    client, user_session, admin_session, events,
+    client,
+    user_session,
+    admin_session,
+    events,
 ):
     await client.patch(
         f"{API}/admin/users/{user_session['user']['id']}/status",
@@ -215,7 +228,10 @@ async def test_suspension_publishes_user_suspended_with_reason(
 
 
 async def test_reactivation_goes_out_as_user_updated(
-    client, user_session, admin_session, events,
+    client,
+    user_session,
+    admin_session,
+    events,
 ):
     """There is no `user.reactivated` in the contract. Publishing one would be
     an event nobody subscribes to, i.e. a silently dropped notification."""
@@ -268,7 +284,7 @@ async def test_the_stream_is_capped(client, otp_code, phone_factory):
     becoming the memory story nobody planned for."""
     from identity_app.core.redis import create_redis_pool
     from identity_app.core.settings import settings
-    from identity_app.shared_kernel.events.bus import STREAM_MAX_LEN
+    from identity_app.shared_kernel.events.contracts import STREAM_MAX_LEN
 
     await register_and_verify(client, otp_code, phone_factory())
 
