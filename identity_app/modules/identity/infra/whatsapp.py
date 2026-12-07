@@ -59,35 +59,34 @@ class EvolutionWhatsAppOtpSender:
             )
 
         url = f"{settings.evolution_api_url.rstrip('/')}/message/sendText/{settings.evolution_instance}"
-        payload = {
-            # Evolution API expects the international number without '+'.
-            "number": phone.lstrip("+"),
-            # This instance runs the API version where the text is a top-level
-            # field. The official newer payload uses `textMessage.text`.
-            "text": (
-                f"Votre code DiddiFreeID est : {code}\n\n"
-                f"Ce code expire dans {request.expires_in_seconds // 60} minutes."
-            ),
-        }
+        # This instance runs the API version where the text is a top-level
+        # field. The official newer payload uses `textMessage.text`.
+        text = f"Votre code DiddiFreeID est : {code}\n\nCe code expire dans {request.expires_in_seconds // 60} minutes."
         headers = {"apikey": settings.evolution_api_key}
 
         try:
             async with correlated_async_client(timeout=settings.evolution_api_timeout_seconds) as client:
-                response = await client.post(url, json=payload, headers=headers)
-                if response.status_code == 400 and "textMessage" in response.text:
-                    # Newer Evolution releases wrap the text in textMessage.
-                    response = await client.post(
-                        url,
-                        json={"number": phone.lstrip("+"), "textMessage": {"text": payload["text"]}},
-                        headers=headers,
-                    )
-                if _is_whatsapp_number_not_found(response):
-                    logger.info(
-                        "Le fournisseur WhatsApp ne connaît pas le destinataire",
-                        extra={"event": "otp.delivery.recipient_unknown"},
-                    )
+                # Evolution refuses an unknown number with a 400 before it sends
+                # anything, so trying the next form can never send twice.
+                for number in _whatsapp_number_candidates(phone):
+                    response = await client.post(url, json={"number": number, "text": text}, headers=headers)
+                    if response.status_code == 400 and "textMessage" in response.text:
+                        # Newer Evolution releases wrap the text in textMessage.
+                        response = await client.post(
+                            url,
+                            json={"number": number, "textMessage": {"text": text}},
+                            headers=headers,
+                        )
+                    if _is_whatsapp_number_not_found(response):
+                        logger.info(
+                            "Le fournisseur WhatsApp ne connaît pas ce format de numéro",
+                            extra={"event": "otp.delivery.recipient_unknown"},
+                        )
+                        continue
+                    response.raise_for_status()
+                    break
+                else:
                     raise WhatsAppNumberNotFound("Le numéro n'existe pas sur WhatsApp.")
-                response.raise_for_status()
         except WhatsAppNumberNotFound:
             raise
         except httpx.HTTPError as exc:
@@ -110,6 +109,20 @@ class EvolutionWhatsAppOtpSender:
             )
             raise RuntimeError("Evolution API a refusé l'envoi WhatsApp") from exc
         return OtpDeliveryResult(channel=request.channel, provider="evolution")
+
+
+def _whatsapp_number_candidates(phone: str) -> list[str]:
+    """Forms of the number to try, in order, without the leading '+'.
+
+    Evolution API expects the international number without '+'. Ivorian
+    numbers moved to 10 digits (01/05/07 + the old 8 digits) but many WhatsApp
+    accounts are still registered under the old form `225` + 8 digits.
+    """
+    number = phone.lstrip("+")
+    candidates = [number]
+    if number.startswith("225") and len(number) == 13 and number[3:5] in {"01", "05", "07"}:
+        candidates.append(f"225{number[-8:]}")
+    return candidates
 
 
 def _is_whatsapp_number_not_found(response: httpx.Response) -> bool:
