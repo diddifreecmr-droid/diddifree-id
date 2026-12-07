@@ -91,7 +91,23 @@ class EvolutionWhatsAppOtpSender:
         except WhatsAppNumberNotFound:
             raise
         except httpx.HTTPError as exc:
-            logger.error("Evolution API a refusé l'envoi WhatsApp", extra={"event": "otp.delivery.failed"})
+            # Say why it failed: the HTTP status and a short body excerpt when
+            # Evolution answered, the exception type when it did not (timeout,
+            # connection refused, DNS). Never log the API key or the OTP code.
+            if isinstance(exc, httpx.HTTPStatusError):
+                status_code: int | None = exc.response.status_code
+                detail = f"statut HTTP {status_code}, réponse : {exc.response.text[:300]!r}"
+            else:
+                status_code = None
+                detail = f"{type(exc).__name__} : {exc}"
+            logger.error(
+                "Evolution API a refusé l'envoi WhatsApp (%s) sur %s/message/sendText/%s",
+                detail,
+                settings.evolution_api_url.rstrip("/"),
+                settings.evolution_instance,
+                exc_info=exc,
+                extra={"event": "otp.delivery.failed", "status_code": status_code},
+            )
             raise RuntimeError("Evolution API a refusé l'envoi WhatsApp") from exc
         return OtpDeliveryResult(channel=request.channel, provider="evolution")
 
