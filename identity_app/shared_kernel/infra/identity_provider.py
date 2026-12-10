@@ -14,6 +14,7 @@ import httpx
 import jwt
 from jwt import PyJWK
 
+from identity_app.core.http_client import correlated_async_client
 from identity_app.shared_kernel.contracts.identity_provider import (
     TokenExpired,
     TokenInvalid,
@@ -47,7 +48,7 @@ class JwksIdentityVerifier:
         self._jwks_url = f"{base_url.rstrip('/')}/.well-known/jwks.json"
         self._issuer = issuer
         self._ttl = ttl_seconds
-        self._client = client or httpx.AsyncClient(timeout=5.0)
+        self._client = client or correlated_async_client(timeout=5.0)
         self._keys: dict[str, PyJWK] = {}
         self._fetched_at: float = 0.0
 

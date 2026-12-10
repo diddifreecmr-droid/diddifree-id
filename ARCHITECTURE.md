@@ -85,6 +85,8 @@ ruff check .
 - First admin: `python scripts/create_admin.py ...` from the backend console, never over HTTP (`README.md`).
 - Local branch is `main`. `ECOSYSTEM_MAP.md` says the GitHub default is `dev` and the Portainer stack `diddi-auth` deploys `main` with `docker-compose.portainer.yml`.
 
+**Request correlation (ticket 177, standard section 10, P1-P6).** P1 incoming + P2 context: `RequestObservabilityMiddleware` in `main.py` and `core/logging.py` (`new_request_id`, ContextVar). P3 logs: `core/logging.py` (`JsonFormatter`). P4 outgoing: every httpx client is built with `core/http_client.py` `correlated_async_client` (adds `X-Request-ID` on every call, outside providers included; one place for a future allow-list); `traceparent` comes from the httpx instrumentation when tracing is on. P5 events: `shared_kernel/infra/events/publisher.py` writes `request_id` + `traceparent`; `core/tracing.py` `consume_event_trace_context` restores both. P6 tracing: `core/tracing.py`, off unless `OTEL_ENABLED=true`; `configure_tracing(app)` is called from `main.py` **before the app starts** (inside the lifespan the FastAPI instrumentation produced no spans); span URLs are cleaned (`clean_url`: Telegram bot token, query string). Business code (`domain/`, `application/`) never imports any of this (architecture test).
+
 ## 8. Critical zones — ask before editing (proposed — human to confirm)
 | Path | Why it is critical | What breaks if changed wrongly |
 |---|---|---|
@@ -113,7 +115,7 @@ An agent must NOT edit these without `critical_approved: yes` in the ticket (see
 - **Events have no outbox.** If Redis is down after a commit, the event is lost and only logged. `GET /users/backfill` is the recovery path.
 - **`UserStatusChanged` has two wire names**: `user.suspended` when the new status is `suspended`, `user.updated` otherwise.
 - **Telegram is switched off.** `OTP_PROVIDER=telegram` stops startup (`core/lifespan.py`); the bot start-up code was deleted from the lifespan (ticket 195) but `infra/telegram.py` remains. A request with `channel: "telegram"` raises inside the router and ends as `502 OTP_PROVIDER_UNAVAILABLE`.
-- **Portainer compose passes fewer variables than settings has.** `OTP_SMS_PROVIDER`, `YELLIKA_*`, `SENNDO_*`, `CAPABILITY_PROJECTION_STALE_SECONDS`, `IDENTITY_REPORTING_TIMEZONE` are not in `docker-compose.portainer.yml`, and that file does not load `.env`. So in that stack the `sms` channel falls back to the `logging` provider (no real SMS).
+- **Portainer compose passes fewer variables than settings has.** `OTP_SMS_PROVIDER` and `YELLIKA_*`/`SENNDO_*` are now passed (ticket 284), default `logging` (no real SMS) until the stack sets `OTP_SMS_PROVIDER`. `CAPABILITY_PROJECTION_STALE_SECONDS` and `IDENTITY_REPORTING_TIMEZONE` are still not in `docker-compose.portainer.yml`, and that file does not load `.env`.
 - **OTP codes in logs.** Adapters attach the code to the log record; `core/logging.py` writes it only when `OTP_LOG_PLAINTEXT=true`. The comment in `settings.py` ("OTP values are never logs") is not accurate. Staging tests read the code from logs (`ECOSYSTEM_MAP.md` §6.1).
 - **Per-IP OTP limit trusts `X-Forwarded-For`** (`presentation/auth_router.py`). It only holds behind the gateway.
 - **`RedisEventConsumer` is not used here.** It is sample code for subscribers. This service consumes no events.

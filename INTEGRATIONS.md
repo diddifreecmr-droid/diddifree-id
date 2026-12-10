@@ -3,6 +3,7 @@
 > Outside view: how this module talks to the other DiddiFree modules.
 > Everything in "Exposes" is a **contract**. Changing it follows the contract-change rule in `coord/PROTOCOL.md`.
 > Last checked against code: 2026-12-10 (ticket 371: DiddiMap zones/heatmap/pressure scopes, new `diddifood` DiddiMap client). Before: 2026-12-02 (ticket 195: events and JWKS verifier moved to `shared_kernel/infra`). Before: 2026-12-01 (`main` 7f51454 plus ticket 083: first-enabled-at correction route). Earlier: 2026-11-25 ticket 029, profile `created_at`, consumer `diddi-rewards`. Mark anything unsure as "not verified".
+> Last checked against code: 2026-12-02 (tickets 177 and 195: events and JWKS verifier moved to `shared_kernel/infra`). Before: 2026-12-01 (`main` 7f51454 plus ticket 083: first-enabled-at correction route). Earlier: 2026-11-25 ticket 029, profile `created_at`, consumer `diddi-rewards`. Mark anything unsure as "not verified".
 
 Consumers were checked by reading sibling folders under `D:\DIDDI-DEV` (read-only greps for the JWKS URL, the token endpoint and the API paths). Repos not cloned there (DiddiRadar/Pilotage, DiddiFree Pro) are "not verified". "None found" means the grep found no caller; it is not proof that nobody calls it.
 
@@ -124,6 +125,8 @@ Channel choice: `OTP_PROVIDER` is the default channel (`logging`, `email`, `sms`
 - Token endpoint: `client_id` + `client_secret` (stored as SHA-256), `X-Client-ID` must match; errors `INVALID_CLIENT` (401), `INVALID_AUDIENCE` (403), `INVALID_SCOPE` (403).
 - Metrics: bearer equal to `METRICS_BEARER_TOKEN`.
 
+**Correlation headers (ticket 177).** Accepted: `X-Request-ID` (format `[A-Za-z0-9._-]{1,128}`, else replaced by a new id), `X-Correlation-ID` only when `X-Request-ID` is absent, W3C `traceparent` (CORS allows it). Returned: `X-Request-ID` on every response, including crash 500s. Sent on every outgoing call (Senndo, Yellika, WhatsApp, Telegram, JWKS verifier): `X-Request-ID`, plus `traceparent` when `OTEL_ENABLED=true`. Events on `identity.events` carry `request_id` and `traceparent` as extra stream fields (the `payload` field is unchanged).
+
 ## 4. If you change X, tell Y
 | If you change... | These repos must know | How they are affected |
 |---|---|---|
@@ -161,5 +164,5 @@ Channel choice: `OTP_PROVIDER` is the default channel (`logging`, `email`, `sms`
 - **DiddiSupport → DiddiFreeID context call**: the route and contract exist here; a configured connector on the DiddiSupport side is not verified.
 - **Pilotage/DiddiRadar and DiddiFree Pro** consumers are not verified (repos not available locally).
 - **`diddi-files` and `abidjanmaps-backend` user-token checks**, and the live list of registered service clients (it is database content), are not verified.
-- **Portainer stack and SMS**: `docker-compose.portainer.yml` does not pass `OTP_SMS_PROVIDER`, `YELLIKA_*` or `SENNDO_*`, so the `sms` channel there uses the `logging` provider. Whether staging overrides this another way is not verified.
+- **Portainer stack and SMS**: `docker-compose.portainer.yml` passes `OTP_SMS_PROVIDER`, `YELLIKA_*` and `SENNDO_*` since ticket 284. Default is `logging` (no real SMS): the stack env must set `OTP_SMS_PROVIDER=yellika` or `senndo` plus its token. Not verified on staging until redeployed.
 - Not read: `.env.example`, `DiddiFreeID_Contrat_API.md` (full text), `docs/SERVICE_TOKEN_RUNBOOK.md`, `docs/OBSERVABILITY*.md`, the observability manifest. Env var names above come from `identity_app/core/settings.py` and the compose files.
