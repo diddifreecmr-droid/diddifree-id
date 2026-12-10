@@ -39,6 +39,8 @@ DIDDIMAP_CLIENTS: tuple[DiddiMapClientSpec, ...] = (
             "diddimap:routing:read",
             "diddimap:geocoding:read",
             "diddimap:traces:write",
+            "diddimap:zones:read",
+            "diddimap:pressure:read",
         ),
     ),
     DiddiMapClientSpec(
@@ -46,6 +48,15 @@ DIDDIMAP_CLIENTS: tuple[DiddiMapClientSpec, ...] = (
         scopes=(
             "diddimap:routing:read",
             "diddimap:geocoding:read",
+            "diddimap:zones:read",
+            "diddimap:pressure:read",
+        ),
+    ),
+    DiddiMapClientSpec(
+        service_name="diddifood",
+        scopes=(
+            "diddimap:zones:read",
+            "diddimap:pressure:read",
         ),
     ),
     DiddiMapClientSpec(
@@ -55,6 +66,9 @@ DIDDIMAP_CLIENTS: tuple[DiddiMapClientSpec, ...] = (
             "diddimap:reports:decide",
             "diddimap:insights:read",
             "diddimap:insights:decide",
+            "diddimap:zones:read",
+            "diddimap:heatmap:read",
+            "diddimap:pressure:read",
         ),
     ),
     DiddiMapClientSpec(

@@ -128,7 +128,7 @@ implements and tests the matching workflow.
 
 ## DiddiMap clients
 
-DiddiFreeID provisions one client per consuming service. All four clients use
+DiddiFreeID provisions one client per consuming service. All five clients use
 `audience=diddimap`; the service name remains the caller identity in the JWT.
 
 ```bash
@@ -139,9 +139,10 @@ The command provisions these client IDs and exact scopes:
 
 | Client ID | Service | Scopes |
 | --- | --- | --- |
-| `diddigo-staging-diddimap` | `diddigo` | `diddimap:routing:read`, `diddimap:geocoding:read`, `diddimap:traces:write` |
-| `diddisend-staging-diddimap` | `diddisend` | `diddimap:routing:read`, `diddimap:geocoding:read` |
-| `backoffice-staging-diddimap` | `backoffice` | `diddimap:reports:read`, `diddimap:reports:decide`, `diddimap:insights:read`, `diddimap:insights:decide` |
+| `diddigo-staging-diddimap` | `diddigo` | `diddimap:routing:read`, `diddimap:geocoding:read`, `diddimap:traces:write`, `diddimap:zones:read`, `diddimap:pressure:read` |
+| `diddisend-staging-diddimap` | `diddisend` | `diddimap:routing:read`, `diddimap:geocoding:read`, `diddimap:zones:read`, `diddimap:pressure:read` |
+| `diddifood-staging-diddimap` | `diddifood` | `diddimap:zones:read`, `diddimap:pressure:read` |
+| `backoffice-staging-diddimap` | `backoffice` | `diddimap:reports:read`, `diddimap:reports:decide`, `diddimap:insights:read`, `diddimap:insights:decide`, `diddimap:zones:read`, `diddimap:heatmap:read`, `diddimap:pressure:read` |
 | `pilotage-staging-diddimap` | `pilotage` | `diddimap:pilotage:read` |
 
 The same command is used for production with

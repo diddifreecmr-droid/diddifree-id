@@ -9,16 +9,27 @@ def test_diddimap_client_policies_match_the_cross_module_contract():
             "diddimap:routing:read",
             "diddimap:geocoding:read",
             "diddimap:traces:write",
+            "diddimap:zones:read",
+            "diddimap:pressure:read",
         ),
         "diddisend": (
             "diddimap:routing:read",
             "diddimap:geocoding:read",
+            "diddimap:zones:read",
+            "diddimap:pressure:read",
+        ),
+        "diddifood": (
+            "diddimap:zones:read",
+            "diddimap:pressure:read",
         ),
         "backoffice": (
             "diddimap:reports:read",
             "diddimap:reports:decide",
             "diddimap:insights:read",
             "diddimap:insights:decide",
+            "diddimap:zones:read",
+            "diddimap:heatmap:read",
+            "diddimap:pressure:read",
         ),
         "pilotage": ("diddimap:pilotage:read",),
     }
