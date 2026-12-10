@@ -2,7 +2,7 @@
 
 > Outside view: how this module talks to the other DiddiFree modules.
 > Everything in "Exposes" is a **contract**. Changing it follows the contract-change rule in `coord/PROTOCOL.md`.
-> Last checked against code: 2026-12-02 (ticket 195: events and JWKS verifier moved to `shared_kernel/infra`). Before: 2026-12-01 (`main` 7f51454 plus ticket 083: first-enabled-at correction route). Earlier: 2026-11-25 ticket 029, profile `created_at`, consumer `diddi-rewards`. Mark anything unsure as "not verified".
+> Last checked against code: 2026-12-10 (ticket 371: DiddiMap zones/heatmap/pressure scopes, new `diddifood` DiddiMap client). Before: 2026-12-02 (ticket 195: events and JWKS verifier moved to `shared_kernel/infra`). Before: 2026-12-01 (`main` 7f51454 plus ticket 083: first-enabled-at correction route). Earlier: 2026-11-25 ticket 029, profile `created_at`, consumer `diddi-rewards`. Mark anything unsure as "not verified".
 
 Consumers were checked by reading sibling folders under `D:\DIDDI-DEV` (read-only greps for the JWKS URL, the token endpoint and the API paths). Repos not cloned there (DiddiRadar/Pilotage, DiddiFree Pro) are "not verified". "None found" means the grep found no caller; it is not proof that nobody calls it.
 
