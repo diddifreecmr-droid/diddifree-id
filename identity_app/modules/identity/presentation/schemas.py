@@ -363,6 +363,11 @@ class SupportContextResponse(BaseModel):
     context: SupportUserContext
 
 
+class CommsUserPhoneResponse(BaseModel):
+    user_id: str
+    phone_e164: str | None
+
+
 class IdentityMetricResponse(BaseModel):
     name: str
     value: int

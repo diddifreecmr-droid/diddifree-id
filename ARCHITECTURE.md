@@ -1,7 +1,7 @@
 # Architecture — diddifree-auth
 
 > Inside view of this module. Read this before touching code.
-> Last checked against code: 2026-12-02 (ticket 195: shared_kernel split); 2026-11-24 (commit 13053f1); 2026-11-25 profile `created_at` added (ticket 029, `application/payloads.py`, `UserProfile`). Anything not checked is marked "not verified".
+> Last checked against code: 2026-12-12 (ticket 572: comms phone route); 2026-12-02 (ticket 195: shared_kernel split); 2026-11-24 (commit 13053f1); 2026-11-25 profile `created_at` added (ticket 029, `application/payloads.py`, `UserProfile`). Anything not checked is marked "not verified".
 
 ## 1. Purpose
 DiddiFreeID is the central identity service of DiddiFree (GitHub repo `diddifree-id`, local folder `diddifree-auth`). It owns user accounts, OTP login, sessions (refresh tokens), the global profile, role and status, the "Pro" capability projection, and the registry of service clients. It signs every user and service JWT (RS256) and publishes the public keys as JWKS.
@@ -111,7 +111,7 @@ An agent must NOT edit these without `critical_approved: yes` in the ticket (see
 - **Audience of this service = issuer.** Service gates expect `aud == settings.jwt_issuer` (`diddifree-id`). `JWT_ISSUER` is used for both.
 - **Key ring is cached for the process** (`lru_cache` in `core/keys.py`). Rotation = config change + restart. A half-set rotation (`JWT_PREVIOUS_*`) stops startup.
 - **`kid` defaults differ**: `dev-2026-07-01` in settings, `diddifree-initial` in `docker-compose.portainer.yml`.
-- **Router prefixes are not uniform.** The support router is mounted at the root (`/internal/v1/support/...`). The reporting router is under the API prefix (`/identity/v1/internal/pilotage/identity-summary`). `API_PREFIX` can change the prefix.
+- **Router prefixes are not uniform.** The support and comms routers are mounted at the root (`/internal/v1/support/...`, `/internal/v1/comms/...`). The reporting router is under the API prefix (`/identity/v1/internal/pilotage/identity-summary`). `API_PREFIX` can change the prefix.
 - **Events have no outbox.** If Redis is down after a commit, the event is lost and only logged. `GET /users/backfill` is the recovery path.
 - **`UserStatusChanged` has two wire names**: `user.suspended` when the new status is `suspended`, `user.updated` otherwise.
 - **Telegram is switched off.** `OTP_PROVIDER=telegram` stops startup (`core/lifespan.py`); the bot start-up code was deleted from the lifespan (ticket 195) but `infra/telegram.py` remains. A request with `channel: "telegram"` raises inside the router and ends as `502 OTP_PROVIDER_UNAVAILABLE`.

@@ -46,6 +46,7 @@ from identity_app.modules.identity.application.commands import (
 )
 from identity_app.modules.identity.application.policies import OtpPolicy, ReviewOtpPolicy
 from identity_app.modules.identity.application.queries import (
+    GetCommsUserPhone,
     GetCurrentUserProfile,
     GetIdentitySummary,
     GetJwks,
@@ -394,6 +395,12 @@ def get_my_capabilities_query(
         users=users,
         stale_after_seconds=settings.capability_projection_stale_seconds,
     )
+
+
+def get_comms_user_phone_query(
+    users: SqlAlchemyUserReadRepository = Depends(user_read_repo),
+) -> GetCommsUserPhone:
+    return GetCommsUserPhone(users=users)
 
 
 def get_support_user_context_query(

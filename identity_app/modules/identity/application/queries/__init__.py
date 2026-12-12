@@ -15,6 +15,7 @@ still cheap to maintain.
 """
 
 from identity_app.modules.identity.application.queries.get_capabilities import GetMyCapabilities
+from identity_app.modules.identity.application.queries.get_comms_phone import GetCommsUserPhone
 from identity_app.modules.identity.application.queries.get_identity_summary import GetIdentitySummary
 from identity_app.modules.identity.application.queries.get_jwks import GetJwks
 from identity_app.modules.identity.application.queries.get_support_context import GetSupportUserContext
@@ -26,6 +27,7 @@ from identity_app.modules.identity.application.queries.get_user import (
 from identity_app.modules.identity.application.queries.list_users import ListUsers
 
 __all__ = [
+    "GetCommsUserPhone",
     "GetCurrentUserProfile",
     "GetMyCapabilities",
     "GetSupportUserContext",
