@@ -28,6 +28,7 @@ from identity_app.core.settings import settings
 from identity_app.core.tracing import configure_tracing
 from identity_app.modules.identity.presentation.admin_router import router as admin_router
 from identity_app.modules.identity.presentation.auth_router import router as auth_router
+from identity_app.modules.identity.presentation.comms_router import router as comms_router
 from identity_app.modules.identity.presentation.jwks_router import router as jwks_router
 from identity_app.modules.identity.presentation.pro_router import router as pro_router
 from identity_app.modules.identity.presentation.reporting_router import router as reporting_router
@@ -156,6 +157,7 @@ app.include_router(admin_router, prefix=settings.api_prefix)
 app.include_router(jwks_router, prefix=settings.api_prefix)
 app.include_router(jwks_router)
 app.include_router(support_router)
+app.include_router(comms_router)
 
 
 @app.get("/health", tags=["ops"])

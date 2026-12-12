@@ -283,6 +283,33 @@ async def require_support_context_reader(
     )
 
 
+async def require_comms_phone_reader(
+    request: Request,
+    x_client_id: str | None = Header(default=None, alias="X-Client-ID"),
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    tokens: TokenService = Depends(get_token_service),
+) -> None:
+    """Authorize DiddiComms to read one user's phone number."""
+    if credentials is None or not credentials.credentials:
+        raise ApiError(401, "TOKEN_MISSING", "Authentification service requise.")
+    if not x_client_id:
+        raise ApiError(401, "SERVICE_CLIENT_ID_INVALID", "X-Client-ID est requis.")
+
+    claims = tokens.decode_access_token(credentials.credentials)
+    request.state.claims = claims
+    if claims.get("role") != SERVICE_ROLE or claims.get("token_type") != "service":
+        raise ApiError(401, "SERVICE_TOKEN_INVALID", "Token service invalide.")
+    if claims.get("service") != "diddicomms":
+        raise ApiError(403, "SERVICE_COMMS_PHONE_FORBIDDEN", "Seul DiddiComms peut lire ce numéro.")
+    if x_client_id != claims.get("client_id"):
+        raise ApiError(401, "SERVICE_CLIENT_ID_INVALID", "X-Client-ID ne correspond pas au token service.")
+    tokens.decode_service_token(
+        credentials.credentials,
+        audience=settings.jwt_issuer,
+        required_scopes={"identity:comms-phone:read"},
+    )
+
+
 async def require_rewards_capability_reader(
     request: Request,
     x_client_id: str | None = Header(default=None, alias="X-Client-ID"),

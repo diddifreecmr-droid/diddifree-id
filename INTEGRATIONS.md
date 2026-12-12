@@ -2,6 +2,7 @@
 
 > Outside view: how this module talks to the other DiddiFree modules.
 > Everything in "Exposes" is a **contract**. Changing it follows the contract-change rule in `coord/PROTOCOL.md`.
+> Last checked against code: 2026-12-12 (ticket 572: DiddiComms phone route).
 > Last checked against code: 2026-12-10 (ticket 371: DiddiMap zones/heatmap/pressure scopes, new `diddifood` DiddiMap client). Before: 2026-12-02 (ticket 195: events and JWKS verifier moved to `shared_kernel/infra`). Before: 2026-12-01 (`main` 7f51454 plus ticket 083: first-enabled-at correction route). Earlier: 2026-11-25 ticket 029, profile `created_at`, consumer `diddi-rewards`. Mark anything unsure as "not verified".
 > Last checked against code: 2026-12-02 (tickets 177 and 195: events and JWKS verifier moved to `shared_kernel/infra`). Before: 2026-12-01 (`main` 7f51454 plus ticket 083: first-enabled-at correction route). Earlier: 2026-11-25 ticket 029, profile `created_at`, consumer `diddi-rewards`. Mark anything unsure as "not verified".
 
@@ -33,6 +34,7 @@ All paths below are under the prefix `/identity/v1` (`API_PREFIX`) unless they s
 | `GET /admin/service-clients`, `PATCH /admin/service-clients/{client_id}`, `POST /admin/service-clients/{client_id}/secret/rotate` | user JWT, role `admin` | none found (used by hand, see `SERVICE_TOKEN_CONTRACT.md`) | same |
 | `GET /internal/pilotage/identity-summary?date=` (under the API prefix) | S2S, service `pilotage`, scope `identity:reporting:read` | DiddiRadar — not verified (repo not cloned) | `presentation/reporting_router.py` |
 | `GET /internal/v1/support/users/{user_id}/context` (root, no API prefix; protocol `diddi.context.v1`) | S2S, service `diddisupport`, scope `identity:support-context:read` | `diddi-support` has a generic context client (`src/diddi_support/infrastructure/context/http.py`) that builds this path shape; a connector for DiddiFreeID is not verified | `presentation/support_router.py`, `docs/DIDDISUPPORT_CONTEXT_CONTRACT.md` |
+| `GET /internal/v1/comms/users/{user_id}/phone` (root, no API prefix; answers `{user_id, phone_e164}`, `null` when no number or account not `active`/`pending_kyc`; `404 USER_NOT_FOUND`; `Cache-Control: no-store`) | S2S, service `diddicomms`, scope `identity:comms-phone:read` | `diddi-comms` (ticket 572; its client code is not verified). No stored phone-verified flag. | `presentation/comms_router.py` |
 | `GET /health`, `/health/live`, `/health/ready`, `/health/workers` | none | `diddi-observe` (registry lists `diddifree-id`); test harness `tests/modules/diddifree-id/integration` (not read) | `identity_app/main.py` |
 | `GET /metrics` | static bearer token (`METRICS_BEARER_TOKEN`, alias `METRICS_AUTH_TOKEN`) | `diddi-observe` (`config/onboarding/prometheus.yaml`, job `service-diddifree-id`; live scraping not verified) | `identity_app/main.py` |
 
@@ -119,8 +121,8 @@ Channel choice: `OTP_PROVIDER` is the default channel (`logging`, `email`, `sms`
 
 **How DiddiFreeID checks callers** (`identity_app/core/auth_deps.py`):
 - Users: `Authorization: Bearer`; signature, `kid`, issuer and expiry. Claim `status` must be `active` or `pending_kyc` (`SESSION_ALLOWED_STATUSES` in `domain/entities.py`); `suspended` gives `403 USER_SUSPENDED`. Admin routes re-read the user from the database.
-- Services: Bearer service token + `X-Client-ID`. Audience must be `diddifree-id` (value of `JWT_ISSUER`). One scope per route: `profile:read`, `role:write`, `users:backfill:read`, `capabilities:write`, `capabilities:read`, `capabilities:access:write`, `review-accounts:write`, `identity:reporting:read`, `identity:support-context:read`.
-- Some routes also pin the `service` claim: `backoffice` (admin capability and review-account routes), `pilotage` (reporting), `diddisupport` (support context), and the path's `{service}` for capability projection.
+- Services: Bearer service token + `X-Client-ID`. Audience must be `diddifree-id` (value of `JWT_ISSUER`). One scope per route: `profile:read`, `role:write`, `users:backfill:read`, `capabilities:write`, `capabilities:read`, `capabilities:access:write`, `review-accounts:write`, `identity:reporting:read`, `identity:support-context:read`, `identity:comms-phone:read`.
+- Some routes also pin the `service` claim: `backoffice` (admin capability and review-account routes), `pilotage` (reporting), `diddisupport` (support context), `diddicomms` (phone read), and the path's `{service}` for capability projection.
 - Legacy, still accepted on `/users/{id}`, `/users/{id}/role`, `/users/backfill`: header `X-Service-Key` matching `SERVICE_API_KEYS`, and hand-made `role=service` tokens without `token_type` (no scope check).
 - Token endpoint: `client_id` + `client_secret` (stored as SHA-256), `X-Client-ID` must match; errors `INVALID_CLIENT` (401), `INVALID_AUDIENCE` (403), `INVALID_SCOPE` (403).
 - Metrics: bearer equal to `METRICS_BEARER_TOKEN`.
@@ -146,6 +148,7 @@ Channel choice: `OTP_PROVIDER` is the default channel (`logging`, `email`, `sms`
 | `GET /users/{id}/capabilities` or `first_enabled_at` meaning | `diddi-rewards` | Professional "newcomer" bonuses use the wrong date. |
 | `/internal/pilotage/identity-summary` | DiddiRadar (not cloned — tell the PM) | KPI collection. |
 | `/internal/v1/support/users/{id}/context` | `diddi-support` | Support case context. |
+| `/internal/v1/comms/users/{id}/phone` | `diddi-comms` | Calls fail with `CALL_TARGET_NUMBER_UNAVAILABLE`. |
 | Role or status string values | all token and profile readers above | Access gates keyed on these strings. |
 | Error body shape or error codes | all HTTP consumers (which codes each one reads is not verified) | Error handling keyed on `code`. |
 | Stream name `identity.events`, entry fields, event names or payloads | no reader found today; tell `diddi-pay-backend` (it expects `user.registered`, `user.updated`, `user.suspended`) and the PM | Future subscribers; wallet creation logic in DiddiPay. |

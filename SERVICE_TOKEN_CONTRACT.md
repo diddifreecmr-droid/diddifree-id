@@ -175,6 +175,7 @@ JWT. New tokens use:
 - `PATCH /admin/users/{user_id}/review-account`: `review-accounts:write` for the Backoffice service
 - `GET /internal/pilotage/identity-summary?date=YYYY-MM-DD`: `identity:reporting:read` for Pilotage
 - `GET /internal/v1/support/users/{user_id}/context`: `identity:support-context:read` for DiddiSupport
+- `GET /internal/v1/comms/users/{user_id}/phone`: `identity:comms-phone:read` for DiddiComms
 
 The identity summary is an aggregate response only. It contains the total
 number of users, users registered on the requested day, verified users, active
