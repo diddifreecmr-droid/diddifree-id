@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import httpx
+
 from identity_app.core.metrics import observe_otp_delivery
 from identity_app.core.settings import settings
+from identity_app.modules.identity.domain.interfaces import OtpDeliveryUncertain
 from identity_app.modules.identity.domain.otp_delivery import OtpDeliveryRequest
 from identity_app.modules.identity.infra.senndo import SenndoSmsOtpSender
 from identity_app.modules.identity.infra.sms_adapter import LoggingOtpSender
@@ -11,6 +14,17 @@ from identity_app.modules.identity.infra.smtp_adapter import SmtpOtpSender
 from identity_app.modules.identity.infra.telegram import TelegramOtpSender
 from identity_app.modules.identity.infra.whatsapp import EvolutionWhatsAppOtpSender
 from identity_app.modules.identity.infra.yellika import YellikaSmsOtpSender
+
+# The request reached the provider but no answer came back.
+_NO_ANSWER = (httpx.ReadTimeout, httpx.WriteTimeout, httpx.ReadError, httpx.RemoteProtocolError, TimeoutError)
+
+
+def _may_have_been_sent(exc: BaseException | None) -> bool:
+    while exc is not None:
+        if isinstance(exc, _NO_ANSWER):
+            return True
+        exc = exc.__cause__ or exc.__context__
+    return False
 
 
 class OtpSenderRouter:
@@ -45,8 +59,10 @@ class OtpSenderRouter:
         )
         try:
             result = await adapter.deliver(request)
-        except Exception:
+        except Exception as exc:
             observe_otp_delivery(channel=channel_name, provider=provider, result="error")
+            if _may_have_been_sent(exc):
+                raise OtpDeliveryUncertain("Le fournisseur OTP n'a pas répondu.") from exc
             raise
         # Production adapters return OtpDeliveryResult. Keep instrumentation
         # tolerant of lightweight test doubles that only signal completion.

@@ -178,7 +178,13 @@ compte, marque `is_review_account=true` et affiche seulement son `user_id`.
 
 **Erreurs** : `409` (`EMAIL_NOT_CONFIGURED` si un compte téléphone n'a pas
 d'e-mail), `422` (`SMS_REQUIRES_PHONE`, `TELEGRAM_REQUIRES_PHONE` ou `WHATSAPP_REQUIRES_PHONE`), `429` (`OTP_RATE_LIMITED`, avec
-`details.retry_after_seconds`)
+`details.retry_after_seconds`), `502` (`OTP_PROVIDER_UNAVAILABLE`, avec `details.retry_after_seconds`)
+
+**Attentes entre deux codes (par identifiant).** 60 s après le 1er envoi, puis 2 min, 5 min, 1 h, puis 24 h à partir
+du 5e. `retry_after_seconds` donne l'attente réelle : l'application doit s'en servir, pas d'une valeur fixe. Le
+compteur repart de zéro après un code juste, ou 24 h sans envoi. Un envoi refusé par le fournisseur ne compte pas et
+ne bloque que son canal pendant 60 s ; un envoi resté sans réponse compte comme envoyé. Les mêmes attentes valent
+pour la liaison d'un nouveau contact.
 
 **Implémentation — la réponse est identique pour un identifiant connu et un identifiant inconnu.** Aucun OTP n'est
 envoyé dans le second cas, mais le corps, le code HTTP et le cooldown sont les mêmes. Toute différence ferait de

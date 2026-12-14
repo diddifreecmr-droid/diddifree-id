@@ -31,6 +31,7 @@ from identity_app.modules.identity.domain.entities import (
 from identity_app.modules.identity.domain.events import UserDeletionCancelled, UserRegistered
 from identity_app.modules.identity.domain.interfaces import (
     EventPublisher,
+    OtpRateLimiter,
     OtpRepository,
     ProfileCache,
     RefreshTokenRepository,
@@ -53,6 +54,7 @@ class VerifyOtp:
     review: ReviewOtpPolicy
     activity: UserActivityRepository | None = None
     review_limiter: ReviewOtpRateLimiter | None = None
+    rate_limiter: OtpRateLimiter | None = None
 
     async def __call__(
         self,
@@ -108,6 +110,9 @@ class VerifyOtp:
             )
 
         await self.otps.mark_consumed(otp.id)
+        if self.rate_limiter is not None:
+            # The message arrived, so the next request starts from the first wait.
+            await self.rate_limiter.reset(phone or email)
 
         if user is None:
             # Only reachable if the account was deleted between the request and

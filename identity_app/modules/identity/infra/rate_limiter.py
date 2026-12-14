@@ -24,34 +24,77 @@ logger = logging.getLogger(__name__)
 IP_REQUESTS_PER_WINDOW = 10
 IP_WINDOW_SECONDS = 600
 
+# Waits after the 2nd, 3rd, 4th and later codes. The first one is
+# `OTP_RATE_LIMIT_SECONDS` (60). Forgotten 24 h after the last send.
+LATER_COOLDOWNS_SECONDS = (120, 300, 3600, 86400)
+SENDS_WINDOW_SECONDS = 86400
+
 
 class RedisOtpRateLimiter:
     def __init__(self, redis: Redis) -> None:
         self._redis = redis
 
-    async def seconds_until_identifier_allowed(self, identifier: str, cooldown_seconds: int) -> int:
-        """Return the remaining cooldown for this identifier, 0 if a request is
-        allowed now. Does not consume the allowance — call `mark_identifier_sent`
-        once the OTP has actually been issued, so a request that fails
-        validation later does not lock the user out."""
+    async def reserve(self, identifier: str, channel: str, cooldown_seconds: int) -> int:
+        """Take the right to send one code, before sending it.
+
+        Returns 0 when the caller may send, else the seconds left to wait. The
+        `SET NX` makes it atomic: of two parallel requests, only one sends.
+        """
         if cooldown_seconds <= 0:
             return 0
         try:
-            ttl = await self._redis.ttl(f"identity:otp:cooldown:{identifier}")
+            failed = await self._redis.ttl(f"identity:otp:failed:{identifier}:{channel}")
+            if failed > 0:
+                return int(failed)
+            key = f"identity:otp:cooldown:{identifier}"
+            if await self._redis.set(key, "1", nx=True, ex=cooldown_seconds):
+                return 0
+            return max(int(await self._redis.ttl(key)), 1)
         except Exception:
             # Fail open. A Redis outage must not make signup impossible; the
-            # per-OTP `attempts` counter in PostgreSQL still bounds abuse.
-            logger.warning("rate-limit OTP indisponible (identifier), passage en fail-open", exc_info=True)
+            # per-code attempt counter in Postgres still stands.
+            logger.warning("cooldown OTP indisponible", exc_info=True)
             return 0
-        return max(ttl, 0)
 
-    async def mark_identifier_sent(self, identifier: str, cooldown_seconds: int) -> None:
+    async def confirm_sent(self, identifier: str, cooldown_seconds: int) -> int:
+        """Count one code sent and return the wait before the next one."""
+        if cooldown_seconds <= 0:
+            return cooldown_seconds
+        delays = (cooldown_seconds, *LATER_COOLDOWNS_SECONDS)
+        try:
+            sends_key = f"identity:otp:sends:{identifier}"
+            sends = await self._redis.incr(sends_key)
+            delay = delays[min(sends, len(delays)) - 1]
+            await self._redis.expire(sends_key, SENDS_WINDOW_SECONDS)
+            await self._redis.set(f"identity:otp:cooldown:{identifier}", "1", ex=delay)
+            return delay
+        except Exception:
+            logger.warning("impossible d'armer le cooldown OTP", exc_info=True)
+            return cooldown_seconds
+
+    async def release(self, identifier: str) -> None:
+        """Give a reservation back: nothing was sent."""
+        try:
+            await self._redis.delete(f"identity:otp:cooldown:{identifier}")
+        except Exception:
+            logger.warning("impossible de libérer le cooldown OTP", exc_info=True)
+
+    async def mark_failed(self, identifier: str, channel: str, cooldown_seconds: int) -> None:
+        """The provider refused: block this channel only, so another can be tried."""
+        await self.release(identifier)
         if cooldown_seconds <= 0:
             return
         try:
-            await self._redis.set(f"identity:otp:cooldown:{identifier}", "1", ex=cooldown_seconds)
+            await self._redis.set(f"identity:otp:failed:{identifier}:{channel}", "1", ex=cooldown_seconds)
         except Exception:
-            logger.warning("impossible d'armer le cooldown OTP pour %s", identifier, exc_info=True)
+            logger.warning("impossible d'armer le cooldown OTP du canal", exc_info=True)
+
+    async def reset(self, identifier: str) -> None:
+        """A correct code proves the messages arrive: start again from the first step."""
+        try:
+            await self._redis.delete(f"identity:otp:sends:{identifier}", f"identity:otp:cooldown:{identifier}")
+        except Exception:
+            logger.warning("impossible de remettre à zéro le cooldown OTP", exc_info=True)
 
     async def hit_ip(self, ip: str) -> bool:
         """Count one request from `ip`. Returns False when over the allowance."""

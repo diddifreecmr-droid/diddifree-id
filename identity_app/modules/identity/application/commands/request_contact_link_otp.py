@@ -9,6 +9,7 @@ from uuid import UUID
 
 from identity_app.core.errors import ApiError
 from identity_app.core.security import hash_otp_code
+from identity_app.modules.identity.application.otp_send_slot import OtpSendSlot
 from identity_app.modules.identity.application.policies import OtpPolicy
 from identity_app.modules.identity.application.validation import validate_phone
 from identity_app.modules.identity.domain.contact_link import ContactLinkChallenge
@@ -17,7 +18,6 @@ from identity_app.modules.identity.domain.interfaces import (
     OtpRateLimiter,
     OtpSender,
     UserWriteRepository,
-    WhatsAppNumberNotFound,
 )
 
 
@@ -68,49 +68,28 @@ class RequestContactLinkOtp:
                 "Trop de demandes depuis cette adresse. Réessayez plus tard.",
                 {"retry_after_seconds": self.otp.rate_limit_seconds},
             )
-        remaining = await self.rate_limiter.seconds_until_identifier_allowed(
-            identifier,
-            self.otp.rate_limit_seconds,
-        )
-        if remaining > 0:
-            raise ApiError(
-                429,
-                "OTP_RATE_LIMITED",
-                "Veuillez attendre avant de redemander un code.",
-                {"retry_after_seconds": remaining},
+        async with OtpSendSlot(self.rate_limiter, identifier, selected_channel, self.otp.rate_limit_seconds) as slot:
+            now = datetime.now(UTC)
+            code = f"{randbelow(1_000_000):06d}"
+            await self.challenges.save(
+                ContactLinkChallenge(
+                    id=ContactLinkChallenge.new_id(),
+                    user_id=user.id,
+                    contact_type=contact_type,
+                    target=target,
+                    code_hash=hash_otp_code(code),
+                    expires_at=now + timedelta(seconds=self.otp.code_lifetime_seconds),
+                    created_at=now,
+                ),
             )
+            await self.challenges.commit()
+            wait = await slot.deliver(self.sender, phone, code, email)
 
-        now = datetime.now(UTC)
-        code = f"{randbelow(1_000_000):06d}"
-        await self.challenges.save(
-            ContactLinkChallenge(
-                id=ContactLinkChallenge.new_id(),
-                user_id=user.id,
-                contact_type=contact_type,
-                target=target,
-                code_hash=hash_otp_code(code),
-                expires_at=now + timedelta(seconds=self.otp.code_lifetime_seconds),
-                created_at=now,
-            ),
-        )
-        await self.challenges.commit()
-        try:
-            await self.sender.send(phone, code, selected_channel, email)
-        except WhatsAppNumberNotFound as exc:
-            raise ApiError(422, "WHATSAPP_NUMBER_NOT_FOUND", "Ce numéro n'existe pas sur WhatsApp.") from exc
-        except RuntimeError as exc:
-            raise ApiError(
-                502,
-                "OTP_PROVIDER_UNAVAILABLE",
-                "Le service d'envoi OTP est momentanément indisponible. Réessayez plus tard.",
-            ) from exc
-
-        await self.rate_limiter.mark_identifier_sent(identifier, self.otp.rate_limit_seconds)
         return {
             "contact_type": contact_type,
             "channel": selected_channel,
             "expires_in_seconds": self.otp.code_lifetime_seconds,
-            "retry_after_seconds": self.otp.rate_limit_seconds,
+            "retry_after_seconds": wait,
         }
 
     def _select_channel(self, contact_type: str, channel: str | None) -> str:
