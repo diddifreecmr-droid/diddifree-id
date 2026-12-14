@@ -245,8 +245,10 @@ def verify_contact_link_otp_command(
     users: SqlAlchemyUserWriteRepository = Depends(user_write_repo),
     events: RedisEventPublisher = Depends(event_publisher),
     cache: RedisProfileCache = Depends(profile_cache),
+    limiter: RedisOtpRateLimiter = Depends(otp_rate_limiter),
 ) -> VerifyContactLinkOtp:
     return VerifyContactLinkOtp(
+        rate_limiter=limiter,
         challenges=challenges,
         users=users,
         events=events,
@@ -264,6 +266,7 @@ def verify_otp_command(
     cache: RedisProfileCache = Depends(profile_cache),
     activity: SqlAlchemyUserActivityWriteRepository = Depends(user_activity_write_repo),
     review_limiter: RedisReviewStaticOtpRateLimiter = Depends(review_static_otp_rate_limiter),
+    limiter: RedisOtpRateLimiter = Depends(otp_rate_limiter),
 ) -> VerifyOtp:
     return VerifyOtp(
         otps=otps,
@@ -276,6 +279,7 @@ def verify_otp_command(
         review=review_otp_policy(),
         activity=activity,
         review_limiter=review_limiter,
+        rate_limiter=limiter,
     )
 
 

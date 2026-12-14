@@ -15,6 +15,7 @@ from identity_app.modules.identity.domain.events import UserUpdated
 from identity_app.modules.identity.domain.interfaces import (
     ContactLinkChallengeRepository,
     EventPublisher,
+    OtpRateLimiter,
     ProfileCache,
     UserWriteRepository,
 )
@@ -27,6 +28,7 @@ class VerifyContactLinkOtp:
     events: EventPublisher
     cache: ProfileCache
     otp: OtpPolicy
+    rate_limiter: OtpRateLimiter
 
     async def __call__(
         self,
@@ -75,6 +77,7 @@ class VerifyContactLinkOtp:
             raise ApiError(409, code, message)
 
         await self.challenges.mark_consumed(challenge.id)
+        await self.rate_limiter.reset(f"contact-link:{user_id}:{contact_type}:{target}")
         changed_fields = [contact_type]
         if phone:
             user.phone = phone
